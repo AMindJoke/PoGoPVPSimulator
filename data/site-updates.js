@@ -7,6 +7,16 @@
   // Newest releases first. Keep older entries; Home shows only the latest three.
   return [
     {
+      id: "20261202-custom-cup-meta",
+      date: "2026-12-02",
+      category: "Team Builder",
+      title: "Test your team against a custom cup meta",
+      changes: [
+        "Pick the Pokémon you expect to face, or add all eligible search results at once.",
+        "Run the matchup matrix in Team Builder to see how each eligible member handles the opponents you selected."
+      ]
+    },
+    {
       id: "20261202-custom-cup-builder",
       date: "2026-12-02",
       category: "Team Builder",

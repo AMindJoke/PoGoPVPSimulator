@@ -34,10 +34,12 @@ The preview checks theoretical minimum CP using the Game Master level floor wher
 
 Team validation takes `{ roster: [{ pokemonId, cp }], battleSelection: [0, 2, 4] }`. Selection indices are zero-based. The result includes roster and selection issues plus per-member eligibility. In Phase 1, formats describe roster and pick sizes for validation through the API.
 
-## Check a roster in Team Builder
+## Analyze a custom meta in Team Builder
+
+Use **Add to meta** in the eligibility preview to choose opponents. **Add all to meta** adds the eligible results of the current search and filter, including forms beyond the displayed page. **Meta opponents** opens the selected list, which is saved with the draft. Select **Use in Team Builder**, set the shields and run **Analyze cup meta**. The coverage matrix simulates each eligible member of your roster against the selected opponents. Open a matchup cell to inspect the battle.
 
 Select **Use in Team Builder** to apply a snapshot of the draft to your current team. The cup panel shows each Pokémon's eligibility and CP, explains exclusions, and checks the roster and battle selection sizes. When everyone on the roster is expected to battle, eligible members are selected automatically. For other formats, pick the battlers in the cup panel.
 
 You can also open the editor with **Custom Cup Builder** at the top of Team Builder. With a cup active, your Add and Replace picker shows Pokémon whose default Great League builds meet the rules. Turn off **Show only cup-eligible Pokémon** to see excluded results and their reasons. The opponent picker uses the normal Team Builder roster.
 
-The cup and its battle picks are kept for the current page session. **Edit cup** reopens the draft. Apply it again to use the updated rules, or use **Clear cup** to remove the check. Team Builder supports up to six members and one Pokémon per species. The cup checks existing Great League builds, including when the cap differs, and the matchup tools continue to use the selected Great League meta. Cup rules and picks are not included in saved teams or shared links.
+The applied cup and its battle picks are kept for the current page session. **Edit cup** reopens the draft. Apply it again to use the updated rules, or use **Clear cup** to return to the standard meta. Team Builder supports up to six members and one Pokémon per species. The simulator uses Great League builds on both sides. A lower cup cap excludes builds above that cap. Battle picks check the required lineup size and coverage uses the full eligible roster. Cup rules, opponents and picks are not included in saved teams or shared links.

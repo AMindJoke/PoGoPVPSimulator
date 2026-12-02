@@ -109,7 +109,7 @@ assert.match(matrixStyles, /\.team-coverage-opponent-copy small \{ font-size: 9p
 assert.match(html, /function teamBuilderAnswerGroupLabel\(answerCount\)[\s\S]{0,180}answerCount === 1 \? "ANSWER" : "ANSWERS"/, "Answer-group labels must use correct singular and plural wording.");
 assert.match(html, /answerCount !== previousAnswerCount[\s\S]{0,260}class="team-answer-divider"[\s\S]{0,450}previousAnswerCount = answerCount/, "Threat rows must insert exactly one subtle divider whenever the answer count changes.");
 assert.match(html, /const answerText = summary \? `\$\{summary\.answerCount\}\/\$\{summary\.teamSize\}`[\s\S]{0,1800}team-coverage-answer-count[^\n]+\$\{answerText\}/, "Each threat row must expose answer count against the current populated team size as primary information.");
-assert.match(html, /const selectedCount = teamBuilderState\?\.team\?\.filter\(Boolean\)\.length \|\| 0;/, "Coverage progress must derive the real populated team size.");
+assert.match(html, /const selectedCount = teamBuilderCoverageRoster\(\)\?\.filter\(Boolean\)\.length \|\| 0;/, "Coverage progress must count the roster eligible for the selected meta.");
 assert.match(html, /analyzeButton\.disabled = !hasTeam \|\| !total \|\| teamBuilderAnalysisActive \|\| cached === total;/, "Coverage preparation must remain available for incomplete teams with at least one member.");
 assert.match(html, /function startTeamBuilderAnalysis\(\)[\s\S]{0,300}!teamBuilderState\.team\.filter\(Boolean\)\.length \|\| !coveragePlan\.length/, "Canonical coverage analysis must only reject an empty team, not a 4\/6 or 5\/6 team.");
 assert.match(matrixStyles, /\.team-matchup-cell \{[^}]+min-height: 44px[^}]+border-radius: 8px/, "Matrix cells must share one compact accessible geometry.");

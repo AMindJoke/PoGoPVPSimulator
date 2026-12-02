@@ -28,9 +28,9 @@ async function checkWorkspace(browser, origin, width) {
       localStorage.setItem("pvpeak-team-builder-v1", JSON.stringify({
         league: "great",
         team: [
-          { pokemonId: "azumarill", dex: 184, name: "Azumarill", fastMoveId: "BUBBLE", chargedMoveIds: ["ICE_BEAM"], build: { cp: 1499 } },
-          { pokemonId: "lanturn", dex: 171, name: "Lanturn", fastMoveId: "SPARK", chargedMoveIds: ["SURF"], build: { cp: 1499 } },
-          { pokemonId: "quagsire", dex: 195, name: "Quagsire", fastMoveId: "MUD_SHOT", chargedMoveIds: ["STONE_EDGE"] }
+          { pokemonId: "azumarill", dex: 184, name: "Azumarill", fastMoveId: "BUBBLE", chargedMoveIds: ["ICE_BEAM", "PLAY_ROUGH"], build: { cp: 1499 } },
+          { pokemonId: "lanturn", dex: 171, name: "Lanturn", fastMoveId: "SPARK", chargedMoveIds: ["SURF", "THUNDERBOLT"], build: { cp: 1499 } },
+          { pokemonId: "quagsire", dex: 195, name: "Quagsire", fastMoveId: "MUD_SHOT", chargedMoveIds: ["STONE_EDGE", "AQUA_TAIL"] }
         ]
       }));
     });
@@ -49,18 +49,34 @@ async function checkWorkspace(browser, origin, width) {
     await cup.getByRole("heading", { name: "Custom Cup Builder" }).waitFor();
     const status = cup.locator("[data-cup-count]");
     assert.match(await status.innerText(), /^[1-9]\d* of \d+ forms eligible$/);
+    if (mobile) {
+      await cup.getByRole("button", { name: "Check eligibility" }).click();
+      assert.equal(await cup.locator("[data-cup-preview-heading]").evaluate(element => element === document.activeElement), true);
+      await cup.getByRole("button", { name: "Back to rules" }).click();
+      assert.equal(await cup.locator("[data-cup-rules-heading]").evaluate(element => element === document.activeElement), true);
+    }
     await cup.getByLabel("Battle format", { exact: true }).selectOption("show-6-pick-3");
     assert.equal(await cup.getByLabel("Roster size", { exact: true }).inputValue(), "6");
+    const allowedSummary = cup.locator("summary").filter({ hasText: "Allowed types" });
+    const excludedSummary = cup.locator("summary").filter({ hasText: "Excluded types" });
+    await allowedSummary.click();
     const waterType = cup.getByRole("group", { name: "Allowed types", exact: true }).getByRole("checkbox", { name: "Water", exact: true });
-    const fairyType = cup.getByRole("group", { name: "Excluded types", exact: true }).getByRole("checkbox", { name: "Fairy", exact: true });
     await waterType.check();
     const waterChip = waterType.locator("+ .cup-type-chip");
     assert.equal(await waterChip.locator("svg").count(), 1);
     assert.equal(await waterChip.getByText("✓").isVisible(), true);
+    await allowedSummary.getByText("Water", { exact: true }).waitFor();
+    await allowedSummary.click();
+    assert.equal(await waterType.isVisible(), false);
+    await allowedSummary.getByText("Water", { exact: true }).waitFor();
     const preview = cup.getByRole("list", { name: "Pokémon eligibility" });
     const search = cup.getByLabel("Search preview");
     await search.fill("azumarill");
     await preview.getByText("Azumarill", { exact: true }).waitFor();
+    await preview.getByRole("button", { name: "Add Azumarill to meta", exact: true }).click();
+    assert.match(await status.innerText(), /^1 match · /);
+    await excludedSummary.click();
+    const fairyType = cup.getByRole("group", { name: "Excluded types", exact: true }).getByRole("checkbox", { name: "Fairy", exact: true });
     await fairyType.focus();
     await fairyType.press("Space");
     const fairyMark = fairyType.locator("+ .cup-type-chip").getByText("×");
@@ -68,8 +84,16 @@ async function checkWorkspace(browser, origin, width) {
     assert.equal(await fairyMark.isVisible(), true);
     await cup.getByLabel("Show", { exact: true }).selectOption("excluded");
     await preview.getByText(/Has an excluded type/).first().waitFor();
-    await fairyType.uncheck();
+    await cup.getByRole("button", { name: "Clear excluded types" }).click();
+    assert.equal(await fairyType.isChecked(), false);
     assert.equal(await fairyMark.isVisible(), false);
+    await excludedSummary.getByText("None", { exact: true }).waitFor();
+    await cup.getByLabel("Show", { exact: true }).selectOption("eligible");
+    await search.fill("blastoise");
+    await preview.getByRole("button", { name: "Add Blastoise to meta", exact: true }).click();
+    await cup.getByRole("button", { name: "Meta opponents (2)", exact: true }).click();
+    assert.equal(await preview.locator("li").count(), 2);
+    await search.fill("azumarill");
     await cup.getByLabel("Search Pokémon to allow or ban").fill("azumarill");
     await cup.getByRole("button", { name: "Ban Azumarill", exact: true }).click();
     await cup.getByLabel("Show", { exact: true }).selectOption("excluded");
@@ -100,8 +124,18 @@ async function checkWorkspace(browser, origin, width) {
     await apply.click();
     const panel = page.getByRole("region", { name: "Water test" });
     await panel.getByText("3/3 roster", { exact: false }).waitFor();
+    await panel.getByText(/1 selected opponent no longer meets/).waitFor();
+    assert.ok(await panel.evaluate(element => element.clientWidth > element.parentElement.clientWidth * 0.9));
+    await panel.getByText("Roster eligibility and battle picks", { exact: true }).click();
     await panel.getByText(/Explicitly banned by this cup/).waitFor();
     assert.equal(await panel.getByRole("button", { name: "Battle pick for Azumarill" }).isDisabled(), true);
+    await panel.getByRole("button", { name: "Analyze cup meta", exact: true }).click();
+    const coverage = page.locator("#teamBuilderCoverageDesktop");
+    const results = coverage.locator("tbody tr");
+    await results.locator('[data-team-matchup-opponent="blastoise"]').first().waitFor({ state: "attached" });
+    await page.locator("#teamBuilderAnalysisCount").getByText("2 / 2", { exact: true }).waitFor();
+    assert.equal(await results.count(), 1);
+    assert.equal(await results.locator('[data-team-matchup-slot="0"]').count(), 0);
     const addFourth = page.locator('#teamBuilderRoster [data-team-add="3"]');
     await addFourth.click();
     const picker = page.getByRole("dialog", { name: /Add Pokemon/ });
@@ -130,6 +164,10 @@ async function checkWorkspace(browser, origin, width) {
     await lanturn.click();
     await panel.getByRole("button", { name: "Battle pick for Quagsire" }).click();
     await panel.getByText("Ready for this cup.").waitFor();
+    await panel.getByRole("button", { name: "Analyze cup meta", exact: true }).click();
+    await page.locator("#teamBuilderAnalysisCount").getByText("6 / 6", { exact: true }).waitFor();
+    assert.equal(await results.count(), 2);
+    assert.equal(await results.locator('[data-team-matchup-opponent="azumarill"]').count(), 3);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
     await panel.getByRole("button", { name: "Clear cup" }).click();
     assert.equal(await panel.isVisible(), false);
@@ -148,8 +186,29 @@ async function checkWorkspace(browser, origin, width) {
     assert.equal(await name.inputValue(), "Water test");
     assert.equal(await rosterSize.inputValue(), "3");
     assert.equal(await cup.getByLabel("Battle selection size", { exact: true }).inputValue(), "2");
-    assert.equal(await cup.getByRole("group", { name: "Allowed types", exact: true }).getByRole("checkbox", { name: "Water", exact: true }).isChecked(), true);
+    await allowedSummary.getByText("Water", { exact: true }).waitFor();
+    await allowedSummary.click();
+    assert.equal(await waterType.isChecked(), true);
+    await cup.getByRole("button", { name: "Meta opponents (2)", exact: true }).click();
+    assert.equal(await preview.locator("li").count(), 2);
     await cup.getByRole("button", { name: "Remove ban rule for Azumarill" }).waitFor();
+    const bulkAdd = cup.getByRole("button", { name: /^Add all to meta/ });
+    assert.equal(await bulkAdd.isVisible(), false);
+    await cup.getByLabel("Show", { exact: true }).selectOption("eligible");
+    await search.fill("umbreon");
+    assert.equal(await bulkAdd.isDisabled(), true);
+    await search.fill("azumarill");
+    assert.equal(await bulkAdd.isDisabled(), true);
+    await search.fill("");
+    const newOpponents = Number((await bulkAdd.innerText()).match(/\((\d+)\)/)[1]);
+    assert.ok(newOpponents > await preview.locator("li").count(), "Bulk add must cover results beyond the first page.");
+    await bulkAdd.click();
+    await cup.getByRole("status").filter({ hasText: `Added ${newOpponents} opponents to the meta.` }).waitFor();
+    await cup.getByRole("button", { name: `Meta opponents (${newOpponents + 2})`, exact: true }).waitFor();
+    assert.equal(await bulkAdd.isDisabled(), true);
+    const savedMeta = await page.evaluate(() => JSON.parse(localStorage.getItem("pvpeak-custom-cup-draft-v1")).metaPokemonIds);
+    assert.equal(new Set(savedMeta).size, newOpponents + 2);
+    assert.equal(savedMeta.includes("umbreon"), false);
     assert.deepEqual(errors, []);
     console.log(`${width} px: navigation, picker filter, exclusions, battle picks, draft after reload and width passed.`);
   } finally {

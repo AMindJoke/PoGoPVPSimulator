@@ -31,8 +31,8 @@
   <script src="data/seasons/season-catalog.js?v=20261202-daydream-live"></script>
   <script src="src/season/season-context.js?v=20261202-daydream-live"></script>
   <script src="src/cup-builder/cup-rules.js?v=20261202-cup4"></script>
-  <script src="src/ui/custom-cup-builder.js?v=20261202-cup5"></script>
-  <link rel="stylesheet" href="src/ui/custom-cup-builder.css?v=20261202-cup5">
+  <script src="src/ui/custom-cup-builder.js?v=20261202-cup8"></script>
+  <link rel="stylesheet" href="src/ui/custom-cup-builder.css?v=20261202-cup7">
   <script src="src/performance/perf-debug.js"></script>
   <script src="src/iv-optimization.js"></script>
   <script src="src/reliability/battle-reliability.js?v=20261104-planner-v52"></script>
@@ -14495,7 +14495,7 @@
   <link rel="stylesheet" href="src/ui/analysis-scenario-presentation.css?v=20260929-v2">
   <link rel="stylesheet" href="src/ui/home-presentation.css?v=20260929-v1">
   <link rel="stylesheet" href="src/ui/site-updates.css?v=20261019-news1">
-  <script src="data/site-updates.js?v=20261202-cup4"></script>
+  <script src="data/site-updates.js?v=20261202-cup8"></script>
   <script defer src="src/ui/site-updates.js?v=20261019-news1"></script>
   <link rel="stylesheet" href="src/ui/usability-refinements.css?v=20260930-v1">
   <link rel="stylesheet" href="src/ui/meta-theme-trial.css?v=20261006-v123">
@@ -15356,16 +15356,17 @@
         <div class="team-builder-summary"><strong>Your team</strong><span id="teamBuilderSlotProgress" class="team-slot-progress" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="teamBuilderCount">0 of 6 selected</span></div>
         <div id="teamBuilderRoster" class="team-roster-grid" aria-label="Six Pokemon team slots"></div>
         <section id="teamBuilderCup" aria-labelledby="teamBuilderCupTitle" hidden>
-          <header>
+          <div class="team-cup-head">
             <div><h3 id="teamBuilderCupTitle" tabindex="-1"></h3><p id="teamBuilderCupSummary" role="status"></p></div>
             <div class="cup-team-actions">
+              <button id="teamBuilderCupAnalyze" type="button">Analyze cup meta</button>
               <button id="teamBuilderCupEdit" class="secondary" type="button">Edit cup</button>
               <button id="teamBuilderCupClear" class="secondary" type="button">Clear cup</button>
             </div>
-          </header>
-          <p id="teamBuilderCupLimits">Eligibility checks the CP of your Great League builds. Matchup analysis uses the selected Great League meta.</p>
+          </div>
+          <p id="teamBuilderCupLimits"></p>
           <p id="teamBuilderCupIssues" role="status"></p>
-          <ul id="teamBuilderCupMembers" aria-label="Cup roster checks"></ul>
+          <details class="team-cup-roster"><summary>Roster eligibility and battle picks</summary><ul id="teamBuilderCupMembers" aria-label="Cup roster checks"></ul></details>
         </section>
         <div id="teamBuilderFeedback" class="team-builder-feedback" role="status" aria-live="polite"></div>
         <details id="teamOpponentPanel" class="team-opponent-panel">
@@ -15379,12 +15380,12 @@
           <div id="teamOpponentResults" hidden><p id="teamOpponentConditions" class="team-opponent-note">Individual matchups · full HP · zero energy. Select a result to open Battle.</p><div class="team-opponent-table-wrap"><table id="teamOpponentTable" class="team-opponent-table" aria-label="Your team versus opponent team"></table></div><div id="teamOpponentMobile"></div></div>
         </details>
         <section class="team-meta-setup" aria-labelledby="teamMetaTitle">
-          <header class="team-meta-head"><div><h3 id="teamMetaTitle">Analysis setup</h3><p>Choose the competitive field and shield scenario, then prepare deterministic matchup results.</p></div><span class="team-meta-phase">Engine ready</span></header>
+          <header class="team-meta-head"><div><h3 id="teamMetaTitle" tabindex="-1">Analysis setup</h3><p>Choose the competitive field and shield scenario, then prepare deterministic matchup results.</p></div><span class="team-meta-phase">Engine ready</span></header>
           <div class="team-meta-controls">
             <label class="team-builder-league"><span>Meta</span><select id="teamBuilderMeta" aria-label="Team Builder meta"></select></label>
             <div class="team-meta-shields"><span>Shield scenario</span><div id="teamBuilderShieldScenarios" class="team-meta-shield-options" role="group" aria-label="Shield scenario"></div></div>
           </div>
-          <details class="team-meta-roster"><summary>Current meta roster <span id="teamBuilderMetaCount">Loading…</span></summary><div id="teamBuilderMetaList" class="team-meta-list"></div></details>
+          <details class="team-meta-roster"><summary><b id="teamBuilderMetaRosterLabel">Current meta roster</b> <span id="teamBuilderMetaCount">Loading…</span></summary><div id="teamBuilderMetaList" class="team-meta-list"></div></details>
           <div id="teamBuilderMetaStatus" class="team-meta-status" role="status" aria-live="polite"></div>
           <div class="team-analysis-engine">
             <div class="team-analysis-progress"><div class="team-analysis-progress-copy"><span id="teamBuilderAnalysisStatus">Add at least one Pokémon to prepare coverage.</span><span id="teamBuilderAnalysisCount">0 / 0</span></div><div id="teamBuilderAnalysisProgress" class="team-analysis-progress-track" role="progressbar" aria-label="Team matchup analysis" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><i></i></div></div>
@@ -18375,8 +18376,14 @@
       customCupBuilder = window.PvPeakCustomCupBuilder.create($("customCupView"), {
         pokemon,
         teamSize: window.PvPeakTeamBuilder?.TEAM_SIZE,
-        onUseInTeamBuilder: window.PvPeakTeamBuilder ? eligibility => {
-          teamBuilderCup = { eligibility, picks: new Set(), defaultBuildChecks: new Map() };
+        opponentBuildReason: (entry, eligibility) => {
+          if (!entry.fast.length || !entry.charged.length) return "No usable moveset.";
+          const evaluation = eligibility.evaluate(entry, { cp: metaStatsForPokemon(entry).cp });
+          return evaluation.explanations.join(" ");
+        },
+        onUseInTeamBuilder: window.PvPeakTeamBuilder ? (eligibility, opponents, skipped) => {
+          cancelTeamBuilderAnalysis(false);
+          teamBuilderCup = { eligibility, opponents, skipped, picks: new Set(), defaultBuildChecks: new Map() };
           navigateAppView("team-builder");
           $("teamBuilderCupTitle").focus();
         } : undefined,
@@ -18706,19 +18713,19 @@
       panel.hidden = !teamBuilderCup;
       $("teamBuilderOpenCup").hidden = !panel.hidden;
       if (!teamBuilderCup) return;
-      const { eligibility, picks } = teamBuilderCup;
+      const { eligibility, opponents, skipped, picks } = teamBuilderCup;
       const { rules } = eligibility;
       const members = teamBuilderState.team.filter(Boolean);
       const roster = members.map(({ pokemonId, build }) => {
         const pokemon = findPokemon(pokemonId);
-        const cp = build.cp ?? (pokemon
-          ? statsForIvSpread(pokemon, build.ivAtk, build.ivDef, build.ivHp, { includeRank: false }).cp : null);
+        const cp = pokemon ? statsForIvSpread(pokemon, build.ivAtk, build.ivDef, build.ivHp, { includeRank: false }).cp : null;
         return { pokemonId, cp };
       });
       const automatic = rules.battleSize === rules.rosterSize;
       const selection = () => roster.flatMap(({ pokemonId }, index) => picks.has(pokemonId) ? [index] : []);
       const report = eligibility.evaluateTeam({ roster, battleSelection: selection() });
       const eligibleIds = new Set(roster.filter((_, index) => report.members[index].eligible).map(member => member.pokemonId));
+      teamBuilderCup.eligibleIds = eligibleIds;
       for (const id of picks) if (!eligibleIds.has(id)) picks.delete(id);
       if (automatic) {
         picks.clear();
@@ -18728,18 +18735,34 @@
       const validation = eligibility.evaluateTeam({ roster, battleSelection });
       const title = $("teamBuilderCupTitle");
       title.textContent = rules.name || "Custom cup";
-      $("teamBuilderCupSummary").textContent = `${rules.cpCap === null ? "No CP cap" : `CP ≤ ${rules.cpCap}`} · ${members.length}/${rules.rosterSize} roster · ${picks.size}/${rules.battleSize} battle picks`;
-      $("teamBuilderCupLimits").textContent = "Eligibility checks the CP of your Great League builds. Matchup analysis uses the selected Great League meta."
-        + (rules.allowDuplicateSpecies ? " Team Builder allows one Pokémon per species." : "");
-      $("teamBuilderCupIssues").textContent = validation.valid ? "Ready for this cup." : validation.issues
-        .filter(issue => issue.code !== "ILLEGAL_MEMBER").map(issue => issue.message).join(" ");
+      $("teamBuilderCupSummary").textContent = `${rules.cpCap === null ? "No CP cap" : `CP ≤ ${rules.cpCap}`} · ${eligibleIds.size}/${members.length} eligible · ${opponents.length} meta opponents`;
+      $("teamBuilderCupLimits").textContent = (opponents.length
+        ? "Simulates each eligible team member against your selected opponents using Great League builds."
+        : "Add opponents in Cup Builder to run matchup analysis.") + (skipped
+        ? ` ${skipped} selected ${skipped === 1 ? "opponent no longer meets" : "opponents no longer meet"} the rules.` : "");
+      const invalid = members.length - eligibleIds.size;
+      $("teamBuilderCupIssues").textContent = `${members.length}/${rules.rosterSize} roster · ${picks.size}/${rules.battleSize} battle picks. `
+        + (validation.valid ? "Ready for this cup." : [
+          invalid ? `${invalid} roster members excluded.` : "",
+          ...validation.issues.filter(issue => issue.code !== "ILLEGAL_MEMBER").map(issue => issue.message)
+        ].filter(Boolean).join(" "));
+      $("teamBuilderCupAnalyze").onclick = () => {
+        startTeamBuilderAnalysis();
+        $("teamMetaTitle").focus();
+      };
       $("teamBuilderCupEdit").onclick = () => {
         navigateAppView("custom-cup");
         $("customCupView").querySelector('[name="name"]').focus();
       };
       $("teamBuilderCupClear").onclick = () => {
+        cancelTeamBuilderAnalysis(false);
         teamBuilderCup = null;
-        renderTeamBuilderCup();
+        teamBuilderMetaDefinition = null;
+        teamBuilderAnalysisPlan = [];
+        teamBuilderThreatAnalysisPlan = [];
+        renderTeamBuilderAnalysisProgress();
+        renderTeamBuilderCoverage();
+        renderTeamBuilder();
         $("teamBuilderOpenCup").focus();
       };
       const list = $("teamBuilderCupMembers");
@@ -18933,13 +18956,25 @@
         ? teamBuilderState.analysisConfig.meta
         : providers[0]?.id;
       const select = $("teamBuilderMeta");
-      select.innerHTML = providers.map(provider => `<option value="${escapeHtml(provider.id)}">${escapeHtml(provider.name)}</option>`).join("");
-      if (selectedId) select.value = selectedId;
+      select.disabled = !!teamBuilderCup;
+      select.innerHTML = teamBuilderCup ? '<option value="custom-cup">Custom cup meta</option>'
+        : providers.map(provider => `<option value="${escapeHtml(provider.id)}">${escapeHtml(provider.name)}</option>`).join("");
+      if (!teamBuilderCup && selectedId) select.value = selectedId;
       const scenarios = window.PvPeakTeamBuilderMeta.SHIELD_SCENARIOS;
       $("teamBuilderShieldScenarios").innerHTML = scenarios.map(value => `<button type="button" data-team-shields="${value}" aria-pressed="${teamBuilderState.analysisConfig.shields === value}">${value}</button>`).join("");
       $("teamBuilderShieldScenarios").querySelectorAll("[data-team-shields]").forEach(button => {
         button.onclick = () => setTeamBuilderShieldScenario(button.dataset.teamShields);
       });
+      $("teamBuilderMetaRosterLabel").textContent = teamBuilderCup ? "Selected cup opponents" : "Current meta roster";
+      if (teamBuilderCup) {
+        teamBuilderMetaDefinition = {
+          providerId: "custom-cup",
+          description: "Selected custom cup opponents.",
+          pokemonIds: teamBuilderCup.opponents
+        };
+        renderTeamBuilderMetaRoster(teamBuilderMetaDefinition);
+        return;
+      }
       if (!selectedId) {
         $("teamBuilderMetaStatus").textContent = "No meta provider is available for this league.";
         return;
@@ -18959,10 +18994,11 @@
       $("teamBuilderMetaCount").textContent = "Loading…";
       try {
         const definition = await teamBuilderMetaRegistry.load(providerId);
-        if (teamBuilderState?.analysisConfig.meta !== providerId) return;
+        if (teamBuilderCup || teamBuilderState?.analysisConfig.meta !== providerId) return;
         teamBuilderMetaDefinition = definition;
         renderTeamBuilderMetaRoster(definition);
       } catch (_) {
+        if (teamBuilderCup || teamBuilderState?.analysisConfig.meta !== providerId) return;
         $("teamBuilderMetaStatus").textContent = "The current meta list could not be loaded.";
         $("teamBuilderMetaCount").textContent = "Unavailable";
       } finally {
@@ -19029,7 +19065,7 @@
       return window.PvPeakTeamBuilderAnalysis.createPlan({
         seasonIdentity: activeSeasonData.identity,
         engineVersion: matchupResultVersion,
-        providerId: teamBuilderState.analysisConfig.meta,
+        providerId: teamBuilderMetaDefinition.providerId,
         shields: teamBuilderState.analysisConfig.shields,
         team,
         opponentIds: resolvedOpponentIds,
@@ -19043,15 +19079,21 @@
 
     function refreshTeamBuilderAnalysisPlan() {
       if (!window.PvPeakTeamBuilderAnalysis || !teamBuilderMetaDefinition || !teamBuilderState) return;
-      teamBuilderAnalysisPlan = createTeamBuilderPlanForTeam(teamBuilderState.team);
-      teamBuilderThreatAnalysisPlan = createTeamBuilderPlanForTeam(teamBuilderState.team, teamBuilderThreatOpponentIds());
+      const team = teamBuilderCoverageRoster();
+      teamBuilderAnalysisPlan = createTeamBuilderPlanForTeam(team);
+      teamBuilderThreatAnalysisPlan = teamBuilderCup ? [] : createTeamBuilderPlanForTeam(team, teamBuilderThreatOpponentIds());
       renderTeamBuilderAnalysisProgress();
       renderTeamBuilderCoverage();
       renderTeamBuilderComparison();
     }
 
+    function teamBuilderCoverageRoster() {
+      return teamBuilderCup ? teamBuilderState.team.map(member => teamBuilderCup.eligibleIds?.has(member?.pokemonId) ? member : null)
+        : teamBuilderState?.team;
+    }
+
     function renderTeamBuilderAnalysisProgress() {
-      const selectedCount = teamBuilderState?.team?.filter(Boolean).length || 0;
+      const selectedCount = teamBuilderCoverageRoster()?.filter(Boolean).length || 0;
       const hasTeam = selectedCount > 0;
       const coveragePlan = teamBuilderCombinedCoveragePlan();
       const total = coveragePlan.length;
@@ -19059,14 +19101,15 @@
       const done = teamBuilderAnalysisActive && teamBuilderAnalysisContext === "coverage" ? Math.min(total, teamBuilderAnalysisDone) : cached;
       const progress = total ? Math.round(done / total * 100) : 0;
       const status = $("teamBuilderAnalysisStatus");
-      if (!hasTeam) status.textContent = "Add at least one Pokémon to prepare coverage.";
+      if (teamBuilderCup && !teamBuilderCup.opponents.length) status.textContent = "Select opponents in Cup Builder first.";
+      else if (!hasTeam) status.textContent = teamBuilderCup ? "Add an eligible Pokémon to prepare coverage." : "Add at least one Pokémon to prepare coverage.";
       else if (!teamBuilderMetaDefinition) status.textContent = "Waiting for the selected meta definition.";
       else if (teamBuilderAnalysisActive && teamBuilderAnalysisContext === "opponent") status.textContent = "Opponent team analysis is running above.";
       else if (teamBuilderAnalysisActive && teamBuilderAnalysisContext === "replacement") status.textContent = "Replacement analysis is running below.";
       else if (teamBuilderAnalysisActive && teamBuilderAnalysisContext === "final-slot") status.textContent = "Final Slot Finder is evaluating candidates below.";
       else if (teamBuilderAnalysisActive && teamBuilderAnalysisContext === "comparison") status.textContent = "Team comparison is running below.";
       else if (teamBuilderAnalysisActive) status.textContent = `Running canonical battle simulations${teamBuilderAnalysisCacheHits ? ` · ${teamBuilderAnalysisCacheHits} cached` : ""}${teamBuilderAnalysisFailed ? ` · ${teamBuilderAnalysisFailed} failed` : ""}`;
-      else if (total && cached === total) status.textContent = `All ${total} deterministic matchups are ready from cache${selectedCount < window.PvPeakTeamBuilder.TEAM_SIZE ? ` for ${selectedCount}/6 team members` : ""}.`;
+      else if (total && cached === total) status.textContent = `All ${total} deterministic matchups are ready from cache${!teamBuilderCup && selectedCount < window.PvPeakTeamBuilder.TEAM_SIZE ? ` for ${selectedCount}/6 team members` : ""}.`;
       else status.textContent = `${cached} cached · ${Math.max(0, total - cached)} matchups to prepare.`;
       const metaStatus = $("teamBuilderMetaStatus");
       if (metaStatus && teamBuilderMetaDefinition) {
@@ -19084,7 +19127,8 @@
       const analyzeButton = $("teamBuilderAnalyze");
       analyzeButton.disabled = !hasTeam || !total || teamBuilderAnalysisActive || cached === total;
       analyzeButton.hidden = total > 0 && cached === total;
-      analyzeButton.textContent = cached ? "Prepare remaining" : "Prepare matchups";
+      analyzeButton.textContent = cached ? "Prepare remaining" : teamBuilderCup ? "Analyze cup matchups" : "Prepare matchups";
+      $("teamBuilderCupAnalyze").disabled = analyzeButton.disabled;
       $("teamBuilderAnalysisCancel").hidden = !teamBuilderAnalysisActive || teamBuilderAnalysisContext !== "coverage";
     }
 
@@ -19609,6 +19653,7 @@
     function renderTeamBuilderCoverage() {
       const coverage = $("teamBuilderCoverage");
       const threatCoverage = $("teamBuilderThreatCoverage");
+      $("teamBuilderCoverageTitle").textContent = teamBuilderCup ? "Cup meta coverage" : "Meta Coverage";
       if (!coverage || !threatCoverage || !teamBuilderAnalysisPlan.length) {
         coverage?.classList.remove("is-visible");
         threatCoverage?.classList.remove("is-visible");
@@ -19638,7 +19683,7 @@
         renderTeamBuilderThreatView();
       }
       if (ready) {
-        $("teamBuilderCoverageSubtitle").textContent = `${ready} of ${teamBuilderAnalysisPlan.length} ratings ready · selected meta · ${teamBuilderState.analysisConfig.shields} shields.`;
+        $("teamBuilderCoverageSubtitle").textContent = `${ready} of ${teamBuilderAnalysisPlan.length} ratings ready · ${teamBuilderCup ? "cup opponents" : "selected meta"} · ${teamBuilderState.analysisConfig.shields} shields.`;
         renderTeamBuilderCoverageDesktop(groups);
         teamBuilderMobileOpponentIndex = Math.max(0, Math.min(groups.length - 1, teamBuilderMobileOpponentIndex));
         renderTeamBuilderCoverageMobile(groups);
@@ -19710,7 +19755,7 @@
       const boxId = options.boxId || "teamBuilderCoverageDesktop";
       const spritePrefix = options.spritePrefix || "meta";
       const opponentHeader = options.opponentHeader || "Meta opponent";
-      const team = teamBuilderState.team;
+      const team = teamBuilderCoverageRoster();
       const teamEntries = team.map((member, slot) => member ? { member, slot } : null).filter(Boolean);
       const matrixDesktopWidth = 210 + teamEntries.length * 130;
       const matrixMobileWidth = 76 + teamEntries.length * 43;
@@ -19787,7 +19832,7 @@
       $(opponentId).innerHTML = `<img id="${spriteId}" alt=""><span><strong>${escapeHtml(opponent?.name || group.opponentId)}</strong><small>${summary ? `${summary.answerCount}/${summary.teamSize} answers · ` : ""}${index + 1} of ${resolvedGroups.length} ${threatMode ? "ranked threats" : "meta opponents"}</small>${summary ? `<em class="team-mobile-answer-group">${escapeHtml(teamBuilderAnswerGroupLabel(summary.answerCount))}</em>` : ""}</span>`;
       if (opponent) setPokemonImage($(spriteId), opponent);
       const box = $(boxId);
-      const activeEntries = teamBuilderState.team.map((member, slot) => member ? { member, slot } : null).filter(Boolean);
+      const activeEntries = teamBuilderCoverageRoster().map((member, slot) => member ? { member, slot } : null).filter(Boolean);
       box.innerHTML = activeEntries.map(({ slot }) => teamBuilderCoverageCell(group.cells[slot], slot, group.opponentId, true)).join("");
       teamBuilderState.team.forEach((member, slot) => {
         const pokemon = member && findPokemon(member.pokemonId);
@@ -19823,7 +19868,7 @@
       const section = $("teamBuilderInsights");
       section.classList.toggle("is-visible", insights.completedOpponents > 0);
       if (!insights.completedOpponents) return;
-      const activeTeamSize = teamBuilderState.team.filter(Boolean).length;
+      const activeTeamSize = teamBuilderCoverageRoster().filter(Boolean).length;
       $("teamBuilderInsightsSubtitle").textContent = `${insights.completedOpponents} of ${groups.length} opponents have complete ${activeTeamSize}-Pokémon team results.`;
       $("teamBuilderInsightsSummary").innerHTML = `<span>${insights.noAnswerCount} without a winning answer</span><span>${insights.completedOpponents} opponents analyzed</span>`;
       const threats = insights.threats.slice(0, 5);
@@ -19902,7 +19947,7 @@
       const section = $("teamBuilderFinalSlot");
       if (!section || !teamBuilderState) return;
       const selected = teamBuilderState.team.filter(Boolean).length;
-      const visible = selected >= 1 && selected < window.PvPeakTeamBuilder.TEAM_SIZE;
+      const visible = !teamBuilderCup && selected >= 1 && selected < window.PvPeakTeamBuilder.TEAM_SIZE;
       section.classList.toggle("is-visible", visible);
       if (!visible) {
         if (teamBuilderFinalSlotPlan.length) resetTeamBuilderFinalSlotEvaluation();
@@ -20110,7 +20155,7 @@
         ...suggestedThreats.map(item => ({ ...item, isCustom: false })),
         ...teamBuilderReplacementCustomThreatIds.filter(id => !suggestedIds.has(id)).map(opponentId => ({ opponentId, isCustom: true }))
       ];
-      const visible = !!completeTeam && availableThreats.length > 0;
+      const visible = !teamBuilderCup && !!completeTeam && availableThreats.length > 0;
       section.classList.toggle("is-visible", visible);
       if (!visible) return;
       teamBuilderReplacementSlot = Math.max(0, Math.min(teamBuilderState.team.length - 1, teamBuilderReplacementSlot));
@@ -20435,7 +20480,7 @@
 
     function renderTeamBuilderComparison() {
       const section = $("teamBuilderComparison");
-      const visible = !!teamBuilderMetaDefinition && !!teamBuilderState?.team?.every(Boolean);
+      const visible = !teamBuilderCup && !!teamBuilderMetaDefinition && !!teamBuilderState?.team?.every(Boolean);
       section.classList.toggle("is-visible", visible);
       if (!visible) return;
       renderTeamBuilderComparisonRoster("teamBuilderComparisonTeamA", teamBuilderComparisonBaseline, teamBuilderState.team, "#bd5260");
@@ -38969,7 +39014,7 @@
 
     if (typeof navigator !== "undefined" && typeof window !== "undefined" && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js?v=20261202-v222").catch(error => {
+        navigator.serviceWorker.register("./sw.js?v=20261202-v225").catch(error => {
           console.warn("Offline support could not be enabled.", error);
         });
       }, { once: true });
