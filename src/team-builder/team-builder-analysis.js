@@ -363,6 +363,8 @@
     let favorableGained = 0;
     let hardLossesFixed = 0;
     let newHardLosses = 0;
+    const coverageGained = [];
+    const coverageLost = [];
     const changes = targets.map(opponentId => {
       const baselineScore = Number(baselineByOpponent[opponentId].score ?? 500);
       const candidateScore = Number(candidateByOpponent[opponentId].score ?? 500);
@@ -371,6 +373,10 @@
       if (baselineScore < 600 && candidateScore >= 600) favorableGained += 1;
       if (baselineScore <= 400 && candidateScore > 400) hardLossesFixed += 1;
       if (baselineScore > 400 && candidateScore <= 400) newHardLosses += 1;
+      if (input.otherAnswersByOpponent?.[opponentId] === 0) {
+        if (baselineScore <= 500 && candidateScore > 500) coverageGained.push(opponentId);
+        if (baselineScore > 500 && candidateScore <= 500) coverageLost.push(opponentId);
+      }
       return Object.freeze({ opponentId, baselineScore, candidateScore, delta: candidateScore - baselineScore });
     }).sort((a, b) => b.delta - a.delta || a.opponentId.localeCompare(b.opponentId));
     const baselineAverage = Math.round(baselineTotal / targets.length);
@@ -387,6 +393,8 @@
       hardLossesFixed,
       newHardLosses,
       replacementScore,
+      coverageGained: Object.freeze(coverageGained),
+      coverageLost: Object.freeze(coverageLost),
       changes: Object.freeze(changes)
     });
   }
@@ -469,14 +477,25 @@
 
   function rankTeamCandidates(input = {}) {
     const mode = input.mode || "append";
-    return Object.entries(input.candidates || {}).map(([candidateId, candidateByOpponent]) => evaluateCandidateForTeam({
+    const evaluated = Object.entries(input.candidates || {}).map(([candidateId, candidateByOpponent]) => evaluateCandidateForTeam({
       ...input,
       mode,
       candidateId,
       candidateByOpponent
-    })).filter(Boolean).sort((a, b) => mode === "replace"
-      ? b.replacementScore - a.replacementScore || b.averageDelta - a.averageDelta || b.hardLossesFixed - a.hardLossesFixed || a.newHardLosses - b.newHardLosses || a.candidateId.localeCompare(b.candidateId)
-      : b.optimizationScore - a.optimizationScore
+    })).filter(Boolean);
+    if (mode === "replace") {
+      return evaluated.sort((a, b) => {
+        if (input.otherAnswersByOpponent) {
+          const netA = a.coverageGained.length - a.coverageLost.length;
+          const netB = b.coverageGained.length - b.coverageLost.length;
+          return netB - netA || a.coverageLost.length - b.coverageLost.length
+            || b.averageDelta - a.averageDelta || a.candidateId.localeCompare(b.candidateId);
+        }
+        return b.replacementScore - a.replacementScore || b.averageDelta - a.averageDelta
+          || b.hardLossesFixed - a.hardLossesFixed || a.newHardLosses - b.newHardLosses || a.candidateId.localeCompare(b.candidateId);
+      });
+    }
+    return evaluated.sort((a, b) => b.optimizationScore - a.optimizationScore
         || b.zeroToOne - a.zeroToOne
         || b.oneToTwo - a.oneToTwo
         || b.criticalThreatsFixed - a.criticalThreatsFixed
@@ -493,7 +512,8 @@
     return rankTeamCandidates({
       mode: "replace",
       baselineByOpponent: input.baselineByOpponent || {},
-      candidates: input.candidates || {}
+      candidates: input.candidates || {},
+      otherAnswersByOpponent: input.otherAnswersByOpponent
     });
   }
 

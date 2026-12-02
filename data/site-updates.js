@@ -7,6 +7,16 @@
   // Newest releases first. Keep older entries; Home shows only the latest three.
   return [
     {
+      id: "20261202-custom-cup-replacements",
+      date: "2026-12-02",
+      category: "Team Builder",
+      title: "Find a replacement for your cup team",
+      changes: [
+        "After running your cup matchups, pick a team member to swap. Team Builder tests eligible candidates against your selected opponents.",
+        "Each suggestion shows which opponents gain a winning answer and where the swap would cost you your only answer."
+      ]
+    },
+    {
       id: "20261202-custom-cup-coverage",
       date: "2026-12-02",
       category: "Team Builder",

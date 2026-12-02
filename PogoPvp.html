@@ -32,7 +32,7 @@
   <script src="src/season/season-context.js?v=20261202-daydream-live"></script>
   <script src="src/cup-builder/cup-rules.js?v=20261202-cup4"></script>
   <script src="src/ui/custom-cup-builder.js?v=20261202-cup9"></script>
-  <link rel="stylesheet" href="src/ui/custom-cup-builder.css?v=20261202-cup9">
+  <link rel="stylesheet" href="src/ui/custom-cup-builder.css?v=20261202-cup10">
   <script src="src/performance/perf-debug.js"></script>
   <script src="src/iv-optimization.js"></script>
   <script src="src/reliability/battle-reliability.js?v=20261104-planner-v52"></script>
@@ -59,7 +59,7 @@
   <script src="src/team-builder/team-builder-meta.js"></script>
   <script src="src/analysis/shared-matchup-cache.js?v=20261008-v173"></script>
   <script src="src/analysis/simulation-worker-pool.js?v=20261013-v177"></script>
-  <script src="src/team-builder/team-builder-analysis.js?v=20261202-cup9"></script>
+  <script src="src/team-builder/team-builder-analysis.js?v=20261202-cup10"></script>
   <script src="src/team-builder/team-builder-share.js?v=20261001-v74"></script>
   <script src="src/team-builder/team-builder-library.js?v=20261001-v74-v2"></script>
   <script src="src/ui/team-library.js?v=20261001-v76"></script>
@@ -14495,7 +14495,7 @@
   <link rel="stylesheet" href="src/ui/analysis-scenario-presentation.css?v=20260929-v2">
   <link rel="stylesheet" href="src/ui/home-presentation.css?v=20260929-v1">
   <link rel="stylesheet" href="src/ui/site-updates.css?v=20261019-news1">
-  <script src="data/site-updates.js?v=20261202-cup9"></script>
+  <script src="data/site-updates.js?v=20261202-cup10"></script>
   <script defer src="src/ui/site-updates.js?v=20261019-news1"></script>
   <link rel="stylesheet" href="src/ui/usability-refinements.css?v=20260930-v1">
   <link rel="stylesheet" href="src/ui/meta-theme-trial.css?v=20261006-v123">
@@ -15425,8 +15425,8 @@
           <div class="team-core-analysis"><div class="team-core-analysis-head"><h4>Core analysis</h4><p>How each pair covers the selected meta.</p></div><div class="team-core-grid"><article class="team-insight-panel"><div class="team-insight-panel-title"><h4>Weak cores</h4><span>Pairs sharing hard losses</span></div><div id="teamBuilderWeakCoreList" class="team-core-list"></div></article><article class="team-insight-panel"><div class="team-insight-panel-title"><h4>Strong cores</h4><span>Pairs covering the most opponents</span></div><div id="teamBuilderStrongCoreList" class="team-core-list"></div></article></div></div>
         </section>
         <section id="teamBuilderReplacement" class="team-replacement" aria-labelledby="teamBuilderReplacementTitle">
-          <div class="team-replacement-head"><div><h3 id="teamBuilderReplacementTitle">Replacement tool</h3><p>Compare simulated replacements against the weaknesses you want to improve.</p></div></div>
-          <div class="team-replacement-steps"><div class="team-replacement-step"><h4>1. Replace a team member</h4><p>Select the slot whose contribution should be compared.</p><div id="teamBuilderReplacementMembers" class="team-replacement-members"></div></div><div class="team-replacement-step"><h4>2. Improve against</h4><p>Select up to 5 threats, suggested or custom. The top three are selected by default.</p><div id="teamBuilderReplacementThreats" class="team-replacement-threats"></div><div class="team-replacement-search"><label for="teamBuilderReplacementSearch">Add a custom threat</label><input id="teamBuilderReplacementSearch" type="search" autocomplete="off" placeholder="Search Pokemon or form" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="teamBuilderReplacementSearchResults"><div id="teamBuilderReplacementSearchResults" class="team-replacement-search-results" role="listbox"></div><p id="teamBuilderReplacementSearchFeedback" class="team-replacement-search-feedback" role="status"></p></div></div></div>
+          <div class="team-replacement-head"><div><h3 id="teamBuilderReplacementTitle">Replacement tool</h3><p id="teamBuilderReplacementIntro">Compare simulated replacements against the weaknesses you want to improve.</p></div></div>
+          <div class="team-replacement-steps"><div class="team-replacement-step"><h4>Replace a team member</h4><p>Choose the Pokémon you want to swap.</p><div id="teamBuilderReplacementMembers" class="team-replacement-members"></div></div><div id="teamBuilderReplacementThreatStep" class="team-replacement-step"><h4>Improve against</h4><p>Select up to 5 threats, suggested or custom. The top three are selected by default.</p><div id="teamBuilderReplacementThreats" class="team-replacement-threats"></div><div class="team-replacement-search"><label for="teamBuilderReplacementSearch">Add a custom threat</label><input id="teamBuilderReplacementSearch" type="search" autocomplete="off" placeholder="Search Pokemon or form" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="teamBuilderReplacementSearchResults"><div id="teamBuilderReplacementSearchResults" class="team-replacement-search-results" role="listbox"></div><p id="teamBuilderReplacementSearchFeedback" class="team-replacement-search-feedback" role="status"></p></div></div></div>
           <div class="team-replacement-engine"><div class="team-replacement-progress"><div class="team-replacement-progress-copy"><span id="teamBuilderReplacementStatus">Choose a member and at least one threat.</span><span id="teamBuilderReplacementCount">0 / 0</span></div><div id="teamBuilderReplacementProgress" class="team-analysis-progress-track" role="progressbar" aria-label="Replacement candidate analysis" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><i></i></div></div><div class="team-replacement-actions"><button id="teamBuilderReplacementAnalyze" type="button">Evaluate replacements</button><button id="teamBuilderReplacementCancel" class="secondary" type="button" hidden>Cancel</button></div></div>
           <div id="teamBuilderReplacementResults" class="team-replacement-results"><h4>Best replacements</h4><p id="teamBuilderReplacementResultsCopy">Ranked by targeted simulated improvement.</p><p class="team-replacement-formula">Ranking score = average rating delta + 40 per hard loss fixed + 25 per favorable answer gained − 50 per new hard loss.</p><div id="teamBuilderReplacementRanking" class="team-replacement-ranking"></div></div>
         </section>
@@ -16029,6 +16029,7 @@
     let teamBuilderReplacementTargetsInitialized = false;
     let teamBuilderReplacementPlan = [];
     let teamBuilderReplacementSourceSignature = "";
+    let teamBuilderCupReplacementAnswers = null;
     const teamBuilderReplacementCandidates = new Map();
     let teamBuilderFinalSlotPlan = [];
     let teamBuilderFinalSlotSourceSignature = "";
@@ -18403,6 +18404,7 @@
         },
         onUseInTeamBuilder: window.PvPeakTeamBuilder ? (eligibility, opponents, skipped) => {
           cancelTeamBuilderAnalysis(false);
+          resetTeamBuilderReplacementEvaluation();
           teamBuilderCup = { eligibility, opponents, skipped, picks: new Set(), defaultBuildChecks: new Map() };
           navigateAppView("team-builder");
           $("teamBuilderCupTitle").focus();
@@ -18776,6 +18778,7 @@
       };
       $("teamBuilderCupClear").onclick = () => {
         cancelTeamBuilderAnalysis(false);
+        resetTeamBuilderReplacementEvaluation();
         teamBuilderCup = null;
         teamBuilderMetaDefinition = null;
         teamBuilderAnalysisPlan = [];
@@ -20190,6 +20193,7 @@
       teamBuilderReplacementPlan = [];
       teamBuilderReplacementResults.clear();
       teamBuilderReplacementSourceSignature = "";
+      teamBuilderCupReplacementAnswers = null;
       teamBuilderReplacementCandidates.clear();
       $("teamBuilderReplacementResults")?.classList.remove("is-visible");
       if ($("teamBuilderReplacementRanking")) $("teamBuilderReplacementRanking").innerHTML = "";
@@ -20197,6 +20201,26 @@
 
     function renderTeamBuilderReplacementTool(groups = null) {
       const section = $("teamBuilderReplacement");
+      section.classList.toggle("is-cup-replacement", !!teamBuilderCup);
+      const after = $(teamBuilderCup ? "teamBuilderCoverage" : "teamBuilderInsights");
+      if (after.nextElementSibling !== section) after.after(section);
+      $("teamBuilderReplacementTitle").textContent = teamBuilderCup ? "Find replacement" : "Replacement tool";
+      $("teamBuilderReplacementIntro").textContent = teamBuilderCup
+        ? "Test a swap against every opponent in your cup meta."
+        : "Compare simulated replacements against the weaknesses you want to improve.";
+      if (teamBuilderCup) {
+        const team = teamBuilderCoverageRoster();
+        const visible = team.some(Boolean) && teamBuilderReplacementOpponentIds().length > 0;
+        section.classList.toggle("is-visible", visible);
+        if (!visible) return;
+        if (!team[teamBuilderReplacementSlot]) teamBuilderReplacementSlot = team.findIndex(Boolean);
+        if (teamBuilderReplacementSourceSignature && teamBuilderReplacementSourceSignature !== teamBuilderReplacementSignature()) {
+          resetTeamBuilderReplacementEvaluation();
+        }
+        renderTeamBuilderReplacementMembers(team);
+        renderTeamBuilderReplacementProgress();
+        return;
+      }
       const completeTeam = teamBuilderState?.team?.every(Boolean);
       const resolvedGroups = groups || teamBuilderCurrentCoverageGroups();
       const insights = window.PvPeakTeamBuilderAnalysis.analyzeCoverage(resolvedGroups);
@@ -20207,7 +20231,7 @@
         ...suggestedThreats.map(item => ({ ...item, isCustom: false })),
         ...teamBuilderReplacementCustomThreatIds.filter(id => !suggestedIds.has(id)).map(opponentId => ({ opponentId, isCustom: true }))
       ];
-      const visible = !teamBuilderCup && !!completeTeam && availableThreats.length > 0;
+      const visible = !!completeTeam && availableThreats.length > 0;
       section.classList.toggle("is-visible", visible);
       if (!visible) return;
       teamBuilderReplacementSlot = Math.max(0, Math.min(teamBuilderState.team.length - 1, teamBuilderReplacementSlot));
@@ -20217,19 +20241,7 @@
         teamBuilderReplacementTargets = suggestedThreats.slice(0, 3).map(item => item.opponentId);
         teamBuilderReplacementTargetsInitialized = true;
       }
-      const members = $("teamBuilderReplacementMembers");
-      members.innerHTML = teamBuilderState.team.map((member, slot) => {
-        const pokemon = findPokemon(member.pokemonId);
-        return `<button class="team-replacement-member" type="button" data-team-replacement-slot="${slot}" aria-pressed="${slot === teamBuilderReplacementSlot}"><img data-team-replacement-member-sprite="${slot}" alt=""><span>${escapeHtml(pokemon?.name || member.name)}</span></button>`;
-      }).join("");
-      teamBuilderState.team.forEach((member, slot) => {
-        const pokemon = findPokemon(member.pokemonId);
-        const image = members.querySelector(`[data-team-replacement-member-sprite="${slot}"]`);
-        if (pokemon && image) setPokemonImage(image, pokemon);
-      });
-      members.querySelectorAll("[data-team-replacement-slot]").forEach(button => {
-        button.onclick = () => selectTeamBuilderReplacementSlot(Number(button.dataset.teamReplacementSlot));
-      });
+      renderTeamBuilderReplacementMembers(teamBuilderState.team);
       const threats = $("teamBuilderReplacementThreats");
       threats.innerHTML = availableThreats.map((summary, index) => {
         const pokemon = findPokemon(summary.opponentId);
@@ -20249,6 +20261,25 @@
         button.onclick = () => removeTeamBuilderReplacementThreat(button.dataset.teamReplacementRemove);
       });
       renderTeamBuilderReplacementProgress();
+    }
+
+    function renderTeamBuilderReplacementMembers(team) {
+      const members = $("teamBuilderReplacementMembers");
+      members.innerHTML = team.map((member, slot) => {
+        if (!member) return "";
+        const pokemon = findPokemon(member.pokemonId);
+        return `<button class="team-replacement-member" type="button" data-team-replacement-slot="${slot}" aria-pressed="${slot === teamBuilderReplacementSlot}"><img alt=""><span>${escapeHtml(pokemon?.name || member.name)}</span></button>`;
+      }).join("");
+      members.querySelectorAll("[data-team-replacement-slot]").forEach(button => {
+        const slot = Number(button.dataset.teamReplacementSlot);
+        const pokemon = findPokemon(team[slot].pokemonId);
+        const image = button.querySelector("img");
+        if (pokemon && image) {
+          setPokemonImage(image, pokemon);
+          image.alt = "";
+        }
+        button.onclick = () => selectTeamBuilderReplacementSlot(slot);
+      });
     }
 
     function closeTeamBuilderReplacementSearch() {
@@ -20322,35 +20353,78 @@
       $("teamBuilderReplacementSearchFeedback").textContent = "";
       resetTeamBuilderReplacementEvaluation();
       renderTeamBuilderReplacementTool();
+      $("teamBuilderReplacementMembers").querySelector(`[data-team-replacement-slot="${slot}"]`)?.focus();
     }
 
-    function teamBuilderEligibleOptimizationMembers() {
-      const currentKeys = new Set(teamBuilderState.team.filter(Boolean).map(member => window.PvPeakTeamBuilder.speciesKey(member)));
-      return window.PvPeakTeamBuilderAnalysis.rankedOptimizationPokemon(allPokemon, metaRankingData?.entries, metaRankingPreferredProfile).filter(pokemon =>
-        !currentKeys.has(window.PvPeakTeamBuilder.speciesKey(pokemon))
-      ).map(pokemon => ({ candidateId: pokemon.id, member: teamBuilderDefaultMember(pokemon, { includeRank: false }) }))
-        .filter(({ member }) => member && member.chargedMoveIds.length >= selectedChargedMoveLimit(findPokemon(member.pokemonId)) && Number.isFinite(member.build.cp) && member.build.cp <= 1500)
-        .slice(0, window.PvPeakTeamBuilderAnalysis.OPTIMIZATION_CANDIDATE_LIMIT);
+    function teamBuilderEligibleOptimizationMembers({ eligible = () => true, ignoreSlot = -1, limit = window.PvPeakTeamBuilderAnalysis.OPTIMIZATION_CANDIDATE_LIMIT } = {}) {
+      const currentKeys = new Set(teamBuilderState.team.filter((member, slot) => member && slot !== ignoreSlot)
+        .map(member => window.PvPeakTeamBuilder.speciesKey(member)));
+      const ranked = window.PvPeakTeamBuilderAnalysis.rankedOptimizationPokemon(allPokemon, metaRankingData?.entries, metaRankingPreferredProfile);
+      const candidates = [];
+      for (const pokemon of ranked) {
+        if (currentKeys.has(window.PvPeakTeamBuilder.speciesKey(pokemon)) || !eligible(pokemon)) continue;
+        const member = teamBuilderDefaultMember(pokemon, { includeRank: false });
+        if (!member || member.chargedMoveIds.length < selectedChargedMoveLimit(pokemon)
+          || !Number.isFinite(member.build.cp) || member.build.cp > 1500) continue;
+        candidates.push({ candidateId: pokemon.id, member });
+        if (candidates.length === limit) break;
+      }
+      return candidates;
     }
 
     function teamBuilderEligibleReplacementMembers() {
-      return teamBuilderEligibleOptimizationMembers();
+      if (!teamBuilderCup) return teamBuilderEligibleOptimizationMembers();
+      const originalId = teamBuilderState.team[teamBuilderReplacementSlot].pokemonId;
+      return teamBuilderEligibleOptimizationMembers({
+        ignoreSlot: teamBuilderReplacementSlot,
+        limit: teamBuilderCupReplacementLimit(),
+        eligible: pokemon => pokemon.id !== originalId && teamBuilderCupDefaultBuildCheck(pokemon).eligible
+      });
+    }
+
+    function teamBuilderReplacementOpponentIds() {
+      return teamBuilderCup?.opponents || teamBuilderReplacementTargets;
+    }
+
+    function teamBuilderCupReplacementLimit() {
+      return Math.max(1, Math.min(80, Math.floor(4000 / teamBuilderReplacementOpponentIds().length)));
+    }
+
+    function teamBuilderCupReplacementReady() {
+      return !teamBuilderCup || (teamBuilderAnalysisPlan.length > 0 &&
+        teamBuilderAnalysisPlan.every(job => teamBuilderAnalysisCache.has(job.key)));
+    }
+
+    function teamBuilderReplacementSignature() {
+      const { memberSignature } = window.PvPeakTeamBuilderAnalysis;
+      const roster = teamBuilderCup ? teamBuilderCoverageRoster() : [teamBuilderState.team[teamBuilderReplacementSlot]];
+      return JSON.stringify([teamBuilderReplacementSlot, roster.map(memberSignature), teamBuilderReplacementOpponentIds(),
+        teamBuilderState.analysisConfig.shields, teamBuilderMetaDefinition?.providerId]);
     }
 
     function prepareTeamBuilderReplacementPlan() {
+      const opponentIds = teamBuilderReplacementOpponentIds();
+      const providerId = teamBuilderMetaDefinition?.providerId || teamBuilderState.analysisConfig.meta;
       const opponentSignatures = {};
-      teamBuilderReplacementTargets.forEach(id => {
+      opponentIds.forEach(id => {
         const opponent = findPokemon(id);
         if (opponent) opponentSignatures[id] = matrixCombatantSignature(createMetaCombatant(opponent, "B"));
       });
+      if (teamBuilderCup) {
+        const { summarizeOpponent } = window.PvPeakTeamBuilderAnalysis;
+        teamBuilderCupReplacementAnswers = Object.fromEntries(teamBuilderCurrentCoverageGroups().map(group => {
+          const summary = summarizeOpponent(group);
+          return [group.opponentId, summary.answerSlots.filter(slot => slot !== teamBuilderReplacementSlot).length];
+        }));
+      }
       teamBuilderReplacementCandidates.clear();
       const baselineJobs = window.PvPeakTeamBuilderAnalysis.createPlan({
         seasonIdentity: activeSeasonData.identity,
         engineVersion: matchupResultVersion,
-        providerId: teamBuilderState.analysisConfig.meta,
+        providerId,
         shields: teamBuilderState.analysisConfig.shields,
         team: [teamBuilderState.team[teamBuilderReplacementSlot]],
-        opponentIds: teamBuilderReplacementTargets,
+        opponentIds,
         opponentSignatures
       }).map(job => Object.freeze({ ...job, replacementBaseline: true }));
       const jobs = [...baselineJobs];
@@ -20359,27 +20433,32 @@
         const candidateJobs = window.PvPeakTeamBuilderAnalysis.createPlan({
           seasonIdentity: activeSeasonData.identity,
           engineVersion: matchupResultVersion,
-          providerId: teamBuilderState.analysisConfig.meta,
+          providerId,
           shields: teamBuilderState.analysisConfig.shields,
           team: [member],
-          opponentIds: teamBuilderReplacementTargets,
+          opponentIds,
           opponentSignatures
         });
         candidateJobs.forEach(job => jobs.push(Object.freeze({ ...job, replacementCandidateId: candidateId })));
       });
-      teamBuilderReplacementPlan = jobs;
+      teamBuilderReplacementPlan = teamBuilderReplacementCandidates.size ? jobs : [];
       teamBuilderReplacementResults = window.PvPeakTeamBuilderAnalysis.createSearchResults(jobs, teamBuilderAnalysisCache, teamBuilderReplacementResults);
-      teamBuilderReplacementSourceSignature = `${teamBuilderReplacementSlot}|${window.PvPeakTeamBuilderAnalysis.memberSignature(teamBuilderState.team[teamBuilderReplacementSlot])}|${teamBuilderReplacementTargets.join(",")}|${teamBuilderState.analysisConfig.shields}|${teamBuilderState.analysisConfig.meta}`;
+      teamBuilderReplacementSourceSignature = teamBuilderReplacementSignature();
     }
 
     async function startTeamBuilderReplacementAnalysis() {
-      if (teamBuilderAnalysisActive || !teamBuilderReplacementTargets.length || !teamBuilderState.team[teamBuilderReplacementSlot]) return;
+      if (teamBuilderAnalysisActive || !teamBuilderReplacementOpponentIds().length || !teamBuilderCoverageRoster()[teamBuilderReplacementSlot] ||
+          !teamBuilderCupReplacementReady()) return;
       const rankingToken = teamBuilderAnalysisRunToken;
-      const rankingState = JSON.stringify([teamBuilderState, teamBuilderReplacementSlot, teamBuilderReplacementTargets]);
+      const rankingState = teamBuilderReplacementSignature();
       if (!await teamBuilderCandidateRankingReady("teamBuilderReplacementStatus")) return;
-      if (teamBuilderAnalysisActive || rankingToken !== teamBuilderAnalysisRunToken || rankingState !== JSON.stringify([teamBuilderState, teamBuilderReplacementSlot, teamBuilderReplacementTargets])) return;
+      if (teamBuilderAnalysisActive || rankingToken !== teamBuilderAnalysisRunToken || rankingState !== teamBuilderReplacementSignature() ||
+          !teamBuilderCupReplacementReady()) return;
       prepareTeamBuilderReplacementPlan();
-      if (!teamBuilderReplacementPlan.length) return;
+      if (!teamBuilderReplacementPlan.length) {
+        $("teamBuilderReplacementStatus").textContent = teamBuilderCup ? "No eligible ranked replacements for this slot." : "No ranked replacements for this slot.";
+        return;
+      }
       $("teamBuilderReplacementResults").classList.remove("is-visible");
       teamBuilderAnalysisContext = "replacement";
       teamBuilderPreparedCombatants.clear();
@@ -20402,50 +20481,64 @@
       const replacementActive = teamBuilderAnalysisActive && teamBuilderAnalysisContext === "replacement";
       const done = replacementActive ? Math.min(total, teamBuilderAnalysisDone) : cached;
       const progress = total ? Math.round(done / total * 100) : 0;
-      const candidateCount = teamBuilderReplacementCandidates.size || teamBuilderEligibleReplacementMembers().length;
+      const opponentCount = teamBuilderReplacementOpponentIds().length;
+      const cupReady = replacementActive || teamBuilderCupReplacementReady();
+      const candidateCount = teamBuilderReplacementCandidates.size || (teamBuilderCup ? teamBuilderCupReplacementLimit() : teamBuilderEligibleReplacementMembers().length);
       const status = $("teamBuilderReplacementStatus");
-      if (!teamBuilderReplacementTargets.length) status.textContent = "Select at least one current threat.";
-      else if (replacementActive) status.textContent = `Simulating ${candidateCount} candidates against ${teamBuilderReplacementTargets.length} selected threats${teamBuilderAnalysisCacheHits ? ` · ${teamBuilderAnalysisCacheHits} cached` : ""}${teamBuilderAnalysisFailed ? ` · ${teamBuilderAnalysisFailed} failed` : ""}`;
+      if (!opponentCount) status.textContent = "Select at least one current threat.";
+      else if (!cupReady && !total) status.textContent = "Complete the cup matchup matrix to compare replacements.";
+      else if (replacementActive) status.textContent = `Simulating ${candidateCount} candidates against ${opponentCount} ${teamBuilderCup ? "cup opponents" : "selected threats"}${teamBuilderAnalysisCacheHits ? ` · ${teamBuilderAnalysisCacheHits} cached` : ""}${teamBuilderAnalysisFailed ? ` · ${teamBuilderAnalysisFailed} failed` : ""}`;
       else if (total && cached === total && teamBuilderAnalysisContext === "replacement" && teamBuilderAnalysisDone === total) status.textContent = `${teamBuilderAnalysisCacheHits} cached \u00b7 ${total - teamBuilderAnalysisCacheHits - teamBuilderAnalysisFailed} simulated`;
       else if (total && cached === total) status.textContent = `${candidateCount} candidates are ready for comparison.`;
-      else status.textContent = `${candidateCount} top-ranked candidates · ${teamBuilderReplacementTargets.length} selected threats.`;
+      else status.textContent = teamBuilderCup ? `Up to ${candidateCount} eligible ranked candidates · ${opponentCount} cup opponents.`
+        : `${candidateCount} top-ranked candidates · ${opponentCount} selected threats.`;
       $("teamBuilderReplacementCount").textContent = `${done} / ${total}`;
       const bar = $("teamBuilderReplacementProgress");
       bar.style.setProperty("--analysis-progress", `${progress}%`);
       bar.setAttribute("aria-valuemax", String(total));
       bar.setAttribute("aria-valuenow", String(done));
-      $("teamBuilderReplacementAnalyze").disabled = teamBuilderAnalysisActive || !teamBuilderReplacementTargets.length;
-      $("teamBuilderReplacementAnalyze").textContent = total && cached === total ? "Re-evaluate" : "Evaluate replacements";
+      $("teamBuilderReplacementAnalyze").disabled = teamBuilderAnalysisActive || !opponentCount || !cupReady;
+      $("teamBuilderReplacementAnalyze").textContent = total && cached === total ? "Re-evaluate" : teamBuilderCup ? "Find replacements" : "Evaluate replacements";
       $("teamBuilderReplacementCancel").hidden = !replacementActive;
       if (!replacementActive) renderTeamBuilderAnalysisProgress();
     }
 
     function renderTeamBuilderReplacementRanking() {
-      const expectedSignature = `${teamBuilderReplacementSlot}|${window.PvPeakTeamBuilderAnalysis.memberSignature(teamBuilderState.team[teamBuilderReplacementSlot])}|${teamBuilderReplacementTargets.join(",")}|${teamBuilderState.analysisConfig.shields}|${teamBuilderState.analysisConfig.meta}`;
+      const expectedSignature = teamBuilderReplacementSignature();
       if (!teamBuilderReplacementPlan.length || teamBuilderReplacementSourceSignature !== expectedSignature) return;
       const baselineByOpponent = {};
       teamBuilderReplacementPlan.filter(job => job.replacementBaseline).forEach(job => {
         baselineByOpponent[job.opponentId] = teamBuilderReplacementResults.get(job.key);
       });
-      if (teamBuilderReplacementTargets.some(id => !baselineByOpponent[id])) return;
+      const opponentIds = teamBuilderReplacementOpponentIds();
+      if (opponentIds.some(id => !baselineByOpponent[id])) return;
       const candidates = {};
       teamBuilderReplacementPlan.forEach(job => {
         if (job.replacementBaseline) return;
         if (!candidates[job.replacementCandidateId]) candidates[job.replacementCandidateId] = {};
         candidates[job.replacementCandidateId][job.opponentId] = teamBuilderReplacementResults.get(job.key);
       });
-      const ranking = window.PvPeakTeamBuilderAnalysis.rankReplacementCandidates({ baselineByOpponent, candidates });
+      const ranking = window.PvPeakTeamBuilderAnalysis.rankReplacementCandidates({
+        baselineByOpponent, candidates, otherAnswersByOpponent: teamBuilderCupReplacementAnswers
+      });
       const results = $("teamBuilderReplacementResults");
       results.classList.toggle("is-visible", ranking.length > 0);
       if (!ranking.length) return;
       const original = findPokemon(teamBuilderState.team[teamBuilderReplacementSlot].pokemonId);
-      $("teamBuilderReplacementResultsCopy").textContent = `${teamBuilderAnalysisActive ? "Search in progress · " : ""}${ranking.length} complete candidates compared with ${original?.name || "the selected member"} across ${teamBuilderReplacementTargets.length} targeted threats.`;
+      const noNetGain = teamBuilderCup && !teamBuilderAnalysisActive && ranking[0].coverageGained.length <= ranking[0].coverageLost.length;
+      $("teamBuilderReplacementResultsCopy").textContent = `${teamBuilderAnalysisActive ? "Search in progress · " : ""}${ranking.length} complete candidates compared with ${original?.name || "the selected member"} across ${opponentIds.length} ${teamBuilderCup ? "cup opponents" : "targeted threats"}.`
+        + (noNetGain ? " No tested swap covers more opponents." : "");
+      results.querySelector(".team-replacement-formula").textContent = teamBuilderCup
+        ? "Ranked by net coverage gained. Ties favor keeping more of your existing answers."
+        : "Ranking score = average rating delta + 40 per hard loss fixed + 25 per favorable answer gained − 50 per new hard loss.";
       const list = $("teamBuilderReplacementRanking");
       list.innerHTML = ranking.slice(0, 10).map((item, index) => {
         const member = teamBuilderReplacementCandidates.get(item.candidateId);
         const pokemon = findPokemon(item.candidateId);
         const delta = `${item.averageDelta >= 0 ? "+" : ""}${item.averageDelta}`;
-        return `<article class="team-replacement-result"><img data-team-replacement-result-sprite="${index}" alt=""><div class="team-replacement-result-copy"><strong>${index + 1}. ${escapeHtml(pokemon?.name || item.candidateId)}</strong><span><b>${item.hardLossesFixed} hard losses fixed</b> · ${item.favorableGained} answers gained · ${item.newHardLosses} new hard losses</span><span>${escapeHtml(moveMap.get(member?.fastMoveId)?.name || "—")} · ${(member?.chargedMoveIds || []).map(id => escapeHtml(moveMap.get(id)?.name || id)).join(" / ")}</span></div><div class="team-replacement-result-action"><strong>${delta} avg</strong><button type="button" ${teamBuilderAnalysisActive ? "disabled" : ""} data-team-apply-replacement="${escapeHtml(item.candidateId)}">Use in slot ${teamBuilderReplacementSlot + 1}</button></div></article>`;
+        const tradeoffs = teamBuilderCup ? teamBuilderCupReplacementTradeoffs(item)
+          : `<span><b>${item.hardLossesFixed} hard losses fixed</b> · ${item.favorableGained} answers gained · ${item.newHardLosses} new hard losses</span>`;
+        return `<article class="team-replacement-result"><img data-team-replacement-result-sprite="${index}" alt=""><div class="team-replacement-result-copy"><strong>${index + 1}. ${escapeHtml(pokemon?.name || item.candidateId)}</strong>${tradeoffs}<span>${escapeHtml(moveMap.get(member?.fastMoveId)?.name || "—")} · ${(member?.chargedMoveIds || []).map(id => escapeHtml(moveMap.get(id)?.name || id)).join(" / ")}</span></div><div class="team-replacement-result-action"><strong>${delta} avg</strong><button type="button" ${teamBuilderAnalysisActive ? "disabled" : ""} data-team-apply-replacement="${escapeHtml(item.candidateId)}">Use in slot ${teamBuilderReplacementSlot + 1}</button></div></article>`;
       }).join("");
       ranking.slice(0, 10).forEach((item, index) => {
         const pokemon = findPokemon(item.candidateId);
@@ -20457,16 +20550,25 @@
       });
     }
 
+    function teamBuilderCupReplacementTradeoffs(item) {
+      const line = (ids, label, style) => ids.length
+        ? `<span class="cup-replacement-${style}"><b>${label}</b> · ${escapeHtml(ids.map(id => findPokemon(id)?.name || id).join(", "))}</span>` : "";
+      return line(item.coverageGained, "New winning answer", "gain") + line(item.coverageLost, "Lose the only answer", "loss")
+        || '<span class="cup-replacement-even">Same opponents covered</span>';
+    }
+
     function applyTeamBuilderReplacement(candidateId) {
       const member = teamBuilderReplacementCandidates.get(candidateId);
-      if (!member || teamBuilderAnalysisActive) return;
+      if (!member || teamBuilderAnalysisActive || teamBuilderReplacementSourceSignature !== teamBuilderReplacementSignature()) return;
       if (!teamBuilderComparisonBaseline) captureTeamBuilderComparisonBaseline(false);
       try {
         teamBuilderState = window.PvPeakTeamBuilder.setMember(teamBuilderState, teamBuilderReplacementSlot, { ...member, build: teamBuilderResolvedBuild(findPokemon(candidateId), "default") });
       } catch (_) { return; }
       persistTeamBuilderState();
-      teamBuilderReplacementTargets = [];
-      teamBuilderReplacementTargetsInitialized = false;
+      if (!teamBuilderCup) {
+        teamBuilderReplacementTargets = [];
+        teamBuilderReplacementTargetsInitialized = false;
+      }
       resetTeamBuilderReplacementEvaluation();
       renderTeamBuilder();
     }
@@ -39066,7 +39168,7 @@
 
     if (typeof navigator !== "undefined" && typeof window !== "undefined" && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js?v=20261202-v226").catch(error => {
+        navigator.serviceWorker.register("./sw.js?v=20261202-v227").catch(error => {
           console.warn("Offline support could not be enabled.", error);
         });
       }, { once: true });

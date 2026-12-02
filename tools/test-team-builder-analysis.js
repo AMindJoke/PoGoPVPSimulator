@@ -159,6 +159,19 @@ const replacementRanking = Analysis.rankReplacementCandidates({
   }
 });
 assert.deepEqual(replacementRanking.map(item => item.candidateId), ["candidate-b", "candidate-a"], "Candidates must rank by deterministic targeted improvement.");
+const cupReplacements = Analysis.rankReplacementCandidates({
+  baselineByOpponent: { gap: { score: 290 }, sole: { score: 680 }, covered: { score: 525 } },
+  otherAnswersByOpponent: { gap: 0, sole: 0, covered: 1 },
+  candidates: {
+    risky: { gap: { score: 950 }, sole: { score: 500 }, covered: { score: 800 } },
+    safe: { gap: { score: 501 }, sole: { score: 501 }, covered: { score: 450 } },
+    partial: { gap: { score: 900 }, sole: { score: 900 } }
+  }
+});
+assert.deepEqual(cupReplacements.map(item => item.candidateId), ["safe", "risky"]);
+assert.deepEqual(cupReplacements[0].coverageGained, ["gap"]);
+assert.deepEqual(cupReplacements[0].coverageLost, []);
+assert.deepEqual(cupReplacements[1].coverageLost, ["sole"]);
 
 const appendBaseline = [
   scoreGroup("zero-answer", [300, 350, 400, 450, 500]),

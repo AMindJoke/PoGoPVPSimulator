@@ -199,6 +199,11 @@ body[data-view="custom-cup"] #customCupView { display: grid; }
 }
 .team-cup-coverage-leader { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .team-cup-coverage-leader small { color: var(--muted); font-size: 12px; }
+#teamBuilderReplacement.is-cup-replacement .team-replacement-steps { grid-template-columns: minmax(0, 1fr); }
+#teamBuilderReplacement.is-cup-replacement #teamBuilderReplacementThreatStep { display: none; }
+#teamBuilderReplacement.is-cup-replacement .team-replacement-result-copy span { font-size: 12px; overflow-wrap: anywhere; }
+#teamBuilderReplacement .cup-replacement-gain b { color: var(--good); }
+#teamBuilderReplacement .cup-replacement-loss b { color: var(--danger); }
 
 @media (max-width: 900px) {
   #customCupView .cup-layout { grid-template-columns: minmax(0, 1fr); }

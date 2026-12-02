@@ -40,6 +40,8 @@ Use **Add to meta** in the eligibility preview to choose opponents. **Add all to
 
 **Add current Great League meta** adds only opponents from the site's current Great League field whose default builds pass the cup rules. It keeps existing opponents. Above the matrix, the coverage summary lets you filter to opponents with no winning answer or just one. It also shows which roster members won the most matchups. The summary uses completed opponent rows.
 
+After completing the matrix, open **Find replacement** below it and choose a roster member. The search tries a shortlist of up to 80 eligible Great League ranked Pokémon against every opponent in your selected meta. Larger lists reduce the shortlist to keep the search manageable. Results name the opponents newly covered and the ones for which the swap would remove your only winning answer. Applying a suggestion updates the selected slot.
+
 Select **Use in Team Builder** to apply a snapshot of the draft to your current team. The cup panel shows each Pokémon's eligibility and CP, explains exclusions, and checks the roster and battle selection sizes. When everyone on the roster is expected to battle, eligible members are selected automatically. For other formats, pick the battlers in the cup panel.
 
 You can also open the editor with **Custom Cup Builder** at the top of Team Builder. With a cup active, your Add and Replace picker shows Pokémon whose default Great League builds meet the rules. Turn off **Show only cup-eligible Pokémon** to see excluded results and their reasons. The opponent picker uses the normal Team Builder roster.

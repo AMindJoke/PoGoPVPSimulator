@@ -188,6 +188,25 @@ async function checkWorkspace(browser, origin, width) {
       await summary.getByRole("button", { name: "All opponents" }).click();
       assert.equal(await results.count(), 2);
     }
+    const replacements = page.getByRole("region", { name: "Find replacement", exact: true });
+    await replacements.waitFor();
+    assert.equal(await replacements.evaluate(element => element.previousElementSibling.id), "teamBuilderCoverage");
+    if (width === 390 || width === 1440) {
+      await replacements.getByRole("button", { name: "Lanturn", exact: true }).click();
+      await replacements.getByRole("button", { name: "Find replacements", exact: true }).click();
+      const applyReplacement = replacements.getByRole("button", { name: "Use in slot 2", exact: true }).first();
+      await applyReplacement.waitFor({ timeout: 60000 });
+      await replacements.getByRole("button", { name: "Re-evaluate", exact: true }).waitFor({ timeout: 60000 });
+      await replacements.getByText(/complete candidates compared with Lanturn across 2 cup opponents/).waitFor();
+      const candidateId = await applyReplacement.getAttribute("data-team-apply-replacement");
+      assert.equal(await page.evaluate(id => findPokemon(id).types.includes("water"), candidateId), true);
+      assert.notEqual(candidateId, "lanturn");
+      const resultCard = applyReplacement.locator("xpath=ancestor::article");
+      assert.match(await resultCard.innerText(), /New winning answer|Lose the only answer|Same opponents covered/);
+      await applyReplacement.click();
+      const actual = await page.evaluate(() => JSON.parse(localStorage.getItem("pvpeak-team-builder-v1")).team[1].pokemonId);
+      assert.equal(actual, candidateId);
+    }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
     await panel.getByRole("button", { name: "Clear cup" }).click();
     assert.equal(await panel.isVisible(), false);
