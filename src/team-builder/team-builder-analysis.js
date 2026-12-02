@@ -258,61 +258,58 @@
     }).map(item => Object.freeze({ ...item.group, threatSummary: item.summary })));
   }
 
-  function analyzeCores(groups, teamSize = 6) {
+  function analyzeCores(groups, teamSize = 6, activeSlots = Array.from({ length: teamSize }, (_, slot) => slot)) {
     const completeGroups = (groups || []).filter(group =>
-      Array.isArray(group?.cells) && group.cells.length >= teamSize && group.cells.slice(0, teamSize).every(Boolean)
+      activeSlots.length >= 2 && activeSlots.every(slot => group?.cells?.[slot])
     );
+    const pairs = activeSlots.flatMap((first, index) => activeSlots.slice(index + 1).map(second => [first, second]));
     const weakCores = [];
-    for (let firstSlot = 0; firstSlot < teamSize; firstSlot += 1) {
-      for (let secondSlot = firstSlot + 1; secondSlot < teamSize; secondSlot += 1) {
-        const sharedLosses = completeGroups.map(group => {
-          const firstScore = Number(group.cells[firstSlot].score ?? 500);
-          const secondScore = Number(group.cells[secondSlot].score ?? 500);
-          if (firstScore > 400 || secondScore > 400) return null;
-          return Object.freeze({
-            opponentId: group.opponentId,
-            averageScore: Math.round((firstScore + secondScore) / 2),
-            severity: Math.round(((500 - firstScore) + (500 - secondScore)) / 10)
-          });
-        }).filter(Boolean).sort((a, b) => b.severity - a.severity || a.averageScore - b.averageScore || a.opponentId.localeCompare(b.opponentId));
-        if (!sharedLosses.length) continue;
-        weakCores.push(Object.freeze({
-          slots: Object.freeze([firstSlot, secondSlot]),
-          sharedLossCount: sharedLosses.length,
-          averageLossScore: Math.round(sharedLosses.reduce((sum, loss) => sum + loss.averageScore, 0) / sharedLosses.length),
-          opponents: Object.freeze(sharedLosses)
-        }));
-      }
+    for (const [firstSlot, secondSlot] of pairs) {
+      const sharedLosses = completeGroups.map(group => {
+        const firstScore = Number(group.cells[firstSlot].score ?? 500);
+        const secondScore = Number(group.cells[secondSlot].score ?? 500);
+        if (firstScore > 400 || secondScore > 400) return null;
+        return Object.freeze({
+          opponentId: group.opponentId,
+          averageScore: Math.round((firstScore + secondScore) / 2),
+          severity: Math.round(((500 - firstScore) + (500 - secondScore)) / 10)
+        });
+      }).filter(Boolean).sort((a, b) => b.severity - a.severity || a.averageScore - b.averageScore || a.opponentId.localeCompare(b.opponentId));
+      if (!sharedLosses.length) continue;
+      weakCores.push(Object.freeze({
+        slots: Object.freeze([firstSlot, secondSlot]),
+        sharedLossCount: sharedLosses.length,
+        averageLossScore: Math.round(sharedLosses.reduce((sum, loss) => sum + loss.averageScore, 0) / sharedLosses.length),
+        opponents: Object.freeze(sharedLosses)
+      }));
     }
     weakCores.sort((a, b) => b.sharedLossCount - a.sharedLossCount || a.averageLossScore - b.averageLossScore || a.slots[0] - b.slots[0] || a.slots[1] - b.slots[1]);
 
     const strongCores = [];
-    for (let firstSlot = 0; firstSlot < teamSize; firstSlot += 1) {
-      for (let secondSlot = firstSlot + 1; secondSlot < teamSize; secondSlot += 1) {
-        const opponents = completeGroups.map(group => {
-          const firstScore = Number(group.cells[firstSlot].score ?? 500);
-          const secondScore = Number(group.cells[secondSlot].score ?? 500);
-          if (firstScore <= 500 && secondScore <= 500) return null;
-          return Object.freeze({
-            opponentId: group.opponentId,
-            firstScore,
-            secondScore,
-            bestScore: Math.max(firstScore, secondScore),
-            sharedWin: firstScore > 500 && secondScore > 500
-          });
-        }).filter(Boolean);
-        if (!opponents.length) continue;
-        strongCores.push(Object.freeze({
-          slots: Object.freeze([firstSlot, secondSlot]),
-          coverageCount: opponents.length,
-          sharedWinCount: opponents.filter(item => item.sharedWin).length,
-          sharedLossCount: completeGroups.filter(group =>
-            Number(group.cells[firstSlot].score ?? 500) <= 400 && Number(group.cells[secondSlot].score ?? 500) <= 400
-          ).length,
-          averageBestScore: Math.round(opponents.reduce((sum, item) => sum + item.bestScore, 0) / opponents.length),
-          opponents: Object.freeze(opponents)
-        }));
-      }
+    for (const [firstSlot, secondSlot] of pairs) {
+      const opponents = completeGroups.map(group => {
+        const firstScore = Number(group.cells[firstSlot].score ?? 500);
+        const secondScore = Number(group.cells[secondSlot].score ?? 500);
+        if (firstScore <= 500 && secondScore <= 500) return null;
+        return Object.freeze({
+          opponentId: group.opponentId,
+          firstScore,
+          secondScore,
+          bestScore: Math.max(firstScore, secondScore),
+          sharedWin: firstScore > 500 && secondScore > 500
+        });
+      }).filter(Boolean);
+      if (!opponents.length) continue;
+      strongCores.push(Object.freeze({
+        slots: Object.freeze([firstSlot, secondSlot]),
+        coverageCount: opponents.length,
+        sharedWinCount: opponents.filter(item => item.sharedWin).length,
+        sharedLossCount: completeGroups.filter(group =>
+          Number(group.cells[firstSlot].score ?? 500) <= 400 && Number(group.cells[secondSlot].score ?? 500) <= 400
+        ).length,
+        averageBestScore: Math.round(opponents.reduce((sum, item) => sum + item.bestScore, 0) / opponents.length),
+        opponents: Object.freeze(opponents)
+      }));
     }
     strongCores.sort((a, b) => b.coverageCount - a.coverageCount
       || b.sharedWinCount - a.sharedWinCount
@@ -321,11 +318,12 @@
       || a.slots[0] - b.slots[0] || a.slots[1] - b.slots[1]);
 
     const fragileAnswers = completeGroups.map(group => {
-      const summary = summarizeOpponent(group);
+      const summary = summarizeOpponent({ ...group, activeSlots });
       if (!summary || summary.answerCount !== 1) return null;
       const answerSlot = summary.answerSlots[0];
       const answerScore = Number(group.cells[answerSlot].score ?? 500);
-      const alternatives = group.cells.map((result, slot) => ({ slot, score: Number(result.score ?? 500) })).filter(item => item.slot !== answerSlot).sort((a, b) => b.score - a.score);
+      const alternatives = activeSlots.filter(slot => slot !== answerSlot)
+        .map(slot => ({ slot, score: Number(group.cells[slot].score ?? 500) })).sort((a, b) => b.score - a.score);
       return Object.freeze({
         opponentId: group.opponentId,
         answerSlot,
@@ -518,11 +516,7 @@
   }
 
   function summarizeTeamCoverage(groups) {
-    const opponents = (groups || []).map(group => {
-      const summary = summarizeOpponent(group);
-      if (!summary) return null;
-      return Object.freeze({ ...summary, bestScore: Math.max(...group.cells.map(result => Number(result.score ?? 500))) });
-    }).filter(Boolean);
+    const opponents = (groups || []).map(summarizeOpponent).filter(Boolean);
     if (!opponents.length) return Object.freeze({ opponentCount: 0, coverageRating: 0, averageRating: 0, favorableMatchups: 0, noAnswerCount: 0, opponents: Object.freeze([]) });
     const cellCount = opponents.reduce((count, item) => count + item.teamSize, 0);
     return Object.freeze({

@@ -7,6 +7,16 @@
   // Newest releases first. Keep older entries; Home shows only the latest three.
   return [
     {
+      id: "20261202-custom-cup-team-building",
+      date: "2026-12-02",
+      category: "Team Builder",
+      title: "Build your team for a Custom Cup",
+      changes: [
+        "Pick your cup's opponents, then use Find next member to fill an open slot with a Pokémon that meets the rules.",
+        "Compare two versions of your team against the same field, or adjust shields and starting energy when testing against a specific team."
+      ]
+    },
+    {
       id: "20261202-custom-cup-team-comparison",
       date: "2026-12-02",
       category: "Team Builder",

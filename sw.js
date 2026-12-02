@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "pogo-pvp-simulator";
-const CACHE_VERSION = "2026-12-02-v228-cup-team-comparison";
+const CACHE_VERSION = "2026-12-02-v229-cup-team-builder";
 const CACHE_NAME = `${CACHE_PREFIX}-${CACHE_VERSION}`;
 
 const CORE_ASSETS = [
@@ -71,7 +71,7 @@ const CORE_ASSETS = [
   "./src/team-builder/team-builder-meta.js",
   "./src/analysis/shared-matchup-cache.js?v=20261008-v173",
   "./src/analysis/simulation-worker-pool.js?v=20261008-v176",
-  "./src/team-builder/team-builder-analysis.js?v=20261202-cup10",
+  "./src/team-builder/team-builder-analysis.js?v=20261202-cup12",
   "./src/team-builder/team-builder-matrix.css",
   "./src/team-builder/team-builder-presentation.css",
   "./src/meta-mobile.css",
@@ -81,7 +81,7 @@ const CORE_ASSETS = [
   "./src/ui/analysis-scenario-presentation.js",
   "./src/ui/home-presentation.css",
   "./src/ui/site-updates.css?v=20261019-news1",
-  "./data/site-updates.js?v=20261202-cup11",
+  "./data/site-updates.js?v=20261202-cup12",
   "./src/ui/site-updates.js?v=20261019-news1",
   "./src/ui/usability-refinements.css",
   "./src/ui/meta-theme-trial.css?v=20261006-v123",
@@ -129,7 +129,7 @@ const CORE_ASSETS = [
   "./src/team-builder/team-opponent-context.js?v=20261006-v131",
   "./src/team-builder/team-role-analysis.js?v=20261006-v131",
   "./src/ui/team-roles.js?v=20261007-v152",
-  "./src/ui/team-workspace.js?v=20261202-cup11",
+  "./src/ui/team-workspace.js?v=20261202-cup12",
   "./src/ui/team-workspace.css?v=20261019-trio-clarity1",
   "./src/ui/team-roles.css?v=20261019-reply-hover1",
   "./src/ui/team-opponent.js?v=20261007-v152",

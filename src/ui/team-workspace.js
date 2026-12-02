@@ -75,8 +75,7 @@
     setup.querySelector('.team-opponent-controls').before(conditions);
     conditions.append(setup.querySelector('.team-opponent-controls'),setup.querySelector('.team-opponent-energy'),$('teamRolesDelay').closest('label'));
     $('teamOpponentShieldsA').setAttribute('aria-label','Your shields');$('teamOpponentShieldsB').setAttribute('aria-label','Opponent shields');
-    const conditionsNote=node('p');
-    conditions.append(conditionsNote);
+    conditions.append(node('p',null,'Shields & energy apply to comparison matchups and farm. Role checks use their own shield scenarios, full HP and zero energy.'));
     setup.append(manual);
     const actions=node('div','teamWorkspaceActions','<span role="status" aria-live="polite"></span><button type="button" data-analyze>Analyze</button><button type="button" class="secondary" data-cancel hidden>Cancel</button>');setup.append(actions);
     const recap=node('div','teamWorkspaceRecap');setup.before(recap);
@@ -248,6 +247,11 @@
       modes.dataset.analysisMode=mode;opponent.open=true;metaTools.open=true;opponent.hidden=mode!=='team';metaTools.hidden=mode!=='meta';
       modeTabs.querySelectorAll('[data-analysis-mode]').forEach(button=>{const selected=button.dataset.analysisMode===mode;button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;});
       const cup=options.cup?.(), cupIssue=cup?.comparisonIssue;
+      metaIntro.querySelector('h3').textContent=cup?'Test your team against the cup meta':'Test your team against the Meta';
+      metaIntro.querySelector('p').textContent=cup
+        ?'Check coverage and find eligible teammates against the opponents selected in Cup Builder.'
+        :'Choose the field and shields, then prepare matchups to see your coverage.';
+      modeTabs.querySelector('#teamMode-meta span').textContent=cup?'Check coverage & improve your roster':'Check coverage & improve your six';
       const dirty=!!accepted&&accepted!==inputKey(),ready=!!accepted&&!dirty&&!cupIssue;
       if(dirty){rememberContext();editing=true;}
       setup.hidden=!editing;recap.hidden=editing;
@@ -258,11 +262,6 @@
       $('teamOpponentCount').textContent=`${enemyCount} of ${cupRules()?.rosterSize??6} selected`;
       $('teamOpponentShare').hidden=!!cup;
       $('teamOpponentStatus').hidden=!!cupIssue;
-      $('teamOpponentEnergySummary').closest('details').hidden=!!cup;
-      for(const side of ['A','B'])$('teamOpponentShields'+side).closest('label').hidden=!!cup;
-      conditionsNote.textContent=cup
-        ?'The cup comparison uses one shield each and zero starting energy. Lead, switch and closer checks use their own shield scenarios.'
-        :'Shields & energy apply to comparison matchups and farm. Role checks use their own shield scenarios, full HP and zero energy.';
       actions.querySelector('[data-analyze]').disabled=!!pending||!!cupIssue;
       actions.querySelector('[data-analyze]').textContent=pending?'Analyzing…':ownCount<3?'Add your Pokémon':!enemyCount?'Add opponent':dirty?'Update analysis':'Analyze';
       actions.querySelector('[data-cancel]').hidden=!pending;

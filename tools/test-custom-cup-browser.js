@@ -276,22 +276,29 @@ async function checkCupTeamComparison(browser, origin, width) {
     await cup.getByLabel("Battle format", { exact: true }).selectOption("show-6-pick-3");
     await cup.locator("summary").filter({ hasText: "Allowed types" }).click();
     await cup.getByRole("checkbox", { name: "Water", exact: true }).check();
+    const metaSearch = cup.getByLabel("Search preview");
+    for (const name of ["Azumarill", "Lapras"]) {
+      await metaSearch.fill(name);
+      await cup.getByRole("button", { name: `Add ${name} to meta`, exact: true }).click();
+    }
     await apply.click();
     const againstTeam = page.getByRole("tab", { name: /^Against a team/i });
+    const againstMeta = page.getByRole("tab", { name: /^Against the Meta/i });
     await againstTeam.click();
     const actions = page.locator("#teamWorkspaceActions");
     const status = actions.getByRole("status");
     const analyze = actions.locator("[data-analyze]");
     await status.getByText(/Opponent team · 0\/6 selected/).waitFor();
     assert.equal(await analyze.isDisabled(), true);
-    assert.equal(await page.locator("#teamOpponentShieldsA").isVisible(), false);
-    await page.getByText(/The cup comparison uses one shield each and zero starting energy/).waitFor();
+    const shields = page.locator("#teamOpponentShieldsA");
+    assert.equal(await shields.inputValue(), "1");
 
-    const picker = page.getByRole("dialog", { name: /Add Pokemon/ });
+    const picker = page.getByRole("dialog", { name: /Add Pokemon|Replace slot/ });
     const search = picker.getByRole("searchbox", { name: "Search Pokemon" });
-    async function addMembers(roster, ids) {
-      for (const [slot, id] of ids.entries()) {
-        await page.locator(`#${roster} [data-team-add="${slot}"]`).click();
+    async function setMembers(roster, ids, offset = 0, mode = "add") {
+      for (const [index, id] of ids.entries()) {
+        const slot = index + offset;
+        await page.locator(`#${roster} [data-team-${mode}="${slot}"]`).click();
         await search.fill(id);
         await picker.locator(`[data-pokemon-id="${id}"]`).click();
       }
@@ -305,8 +312,36 @@ async function checkCupTeamComparison(browser, origin, width) {
     assert.equal(await picker.locator('[data-pokemon-id="umbreon"]').isDisabled(), true);
     await picker.getByRole("button", { name: "Close Pokemon picker" }).click();
 
-    await addMembers("teamBuilderRoster", ["azumarill", "lanturn", "quagsire", "blastoise", "lapras", "swampert"]);
-    await addMembers("teamOpponentRoster", ["feraligatr", "dewgong", "jellicent", "gastrodon", "araquanid", "tentacruel"]);
+    await setMembers("teamBuilderRoster", ["azumarill", "lanturn"]);
+    await againstMeta.click();
+    await page.getByRole("button", { name: "Find next member", exact: true }).click();
+    const ranking = page.locator("#teamBuilderFinalSlotRanking");
+    const addNext = ranking.getByRole("button", { name: "Add to team", exact: true }).first();
+    await addNext.waitFor({ timeout: 60000 });
+    await page.locator("#teamBuilderFinalSlotResultsCopy").getByText(/compared across 2 cup opponents/).waitFor();
+    assert.ok(await ranking.locator("article").evaluateAll(cards => cards.every(card =>
+      [...card.querySelectorAll(".type-badge")].some(type => type.textContent.toLowerCase() === "water"))));
+    const added = await addNext.getAttribute("data-team-add-final-slot");
+    await addNext.click();
+    await page.waitForFunction(() => document.getElementById("teamBuilderCount").textContent === "3 of 6 selected");
+    const remaining = ["quagsire", "blastoise", "lapras", "swampert", "empoleon"]
+      .filter(id => added !== id && !added.startsWith(id + "_"));
+    await setMembers("teamBuilderRoster", remaining.slice(0, 3), 3);
+    await page.locator("#teamBuilderComparisonSetBaseline").click();
+    await setMembers("teamBuilderRoster", [remaining[3]], 5, "replace");
+    const prepareComparison = page.locator("#teamBuilderComparisonPrepare");
+    const coverageRating = page.locator("#teamBuilderComparisonKpis").getByText("Coverage rating", { exact: true });
+    if (await prepareComparison.isEnabled()) await prepareComparison.click();
+    else assert.equal(await coverageRating.isVisible(), true, await page.locator("#teamBuilderComparisonStatus").innerText());
+    await coverageRating.waitFor();
+
+    await againstTeam.click();
+    await setMembers("teamOpponentRoster", ["feraligatr", "dewgong", "jellicent", "gastrodon", "araquanid", "tentacruel"]);
+    await shields.selectOption("2");
+    await page.locator("#teamOpponentEnergySummary").click();
+    const startingEnergy = page.locator("#teamOpponentEnergyB");
+    await startingEnergy.fill("8");
+    await startingEnergy.press("Tab");
     assert.equal(await analyze.isEnabled(), true);
     await analyze.click();
     const suggested = page.getByRole("region", { name: "Suggested trios", exact: true });
@@ -316,6 +351,7 @@ async function checkCupTeamComparison(browser, origin, width) {
     await useTrio.click();
     await page.locator("#teamBuilderCupIssues").getByText(/3\/3 battle picks/).waitFor();
     await page.getByRole("region", { name: "Trio matchups", exact: true }).waitFor();
+    await page.locator("#teamOpponentConditions").getByText(/energy 0 \/ 8/).waitFor({ state: "attached" });
     assert.equal(await page.locator("#teamOpponentTable button[data-opponent-battle]:enabled").count(), 36);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
 
@@ -329,6 +365,7 @@ async function checkCupTeamComparison(browser, origin, width) {
     assert.equal(await suggested.isVisible(), false);
     await page.getByRole("button", { name: "Clear cup", exact: true }).click();
     await page.locator("#teamOpponentShieldsA").waitFor();
+    assert.equal(await shields.inputValue(), "1");
     assert.equal(await analyze.isEnabled(), true);
     assert.deepEqual(errors, []);
     console.log(`${width} px: cup team rules, six-versus-six analysis and applying a suggested trio passed.`);

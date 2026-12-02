@@ -125,7 +125,7 @@ assert.match(html, /const launchLabel = `\$\{accessible\}\. Opens Battle simulat
 assert.match(html, /const insights = window\.PvPeakTeamBuilderAnalysis\.analyzeCoverage\(groups\);[\s\S]{0,650}renderTeamBuilderInsights\(groups, insights\)/, "Team insights must derive from the deterministic coverage model.");
 assert.match(html, /insights\.threats\.slice\(0, 5\)[\s\S]{0,200}insights\.bestCovered\.slice\(0, 5\)/, "Threat and best-covered summaries must remain intentionally compact.");
 assert.match(html, /No favorable matchup[\s\S]{0,300}hard losses[\s\S]{0,100}Avg/, "Threat rows must explain missing answers and hard losses without relying on severity color.");
-assert.match(html, /function renderTeamBuilderCoreAnalysis\(groups\)[\s\S]{0,500}analyzeCores\(groups, teamBuilderState\.team\.length\)/, "Core Analysis must derive from the deterministic analysis module.");
+assert.match(html, /function renderTeamBuilderCoreAnalysis\(groups\)[\s\S]{0,500}analyzeCores\(groups, teamBuilderState\.team\.length, teamBuilderCup \? activeSlots : undefined\)/, "Core Analysis must derive from the deterministic analysis module.");
 assert.match(html, /analysis\.weakCores\.slice\(0, 5\)[\s\S]{0,200}analysis\.strongCores\.slice\(0, 5\)/, "Core summaries must remain compact and ranked.");
 assert.match(html, /<details class="team-core-row"[\s\S]{0,1000}<ul class="team-core-opponents">\$\{opponents\}<\/ul><\/details>/, "Core rows must disclose every covered or shared-loss opponent on demand.");
 assert.match(html, /kind === "weak" \? `Avg \$\{item\.averageScore\}` : item\.sharedWin \? "Both win"/, "Expanded core rows must explain each listed matchup.");
@@ -136,7 +136,7 @@ assert.match(html, /Ranking score = average rating delta \+ 40 per hard loss fix
 assert.match(html, /function applyTeamBuilderReplacement\(candidateId\)[\s\S]{0,700}PvPeakTeamBuilder\.setMember/, "A selected recommendation must update the canonical Team Builder state.");
 assert.match(html, /id="teamBuilderFinalSlot" class="team-final-slot"[^>]+aria-labelledby="teamBuilderFinalSlotTitle"/, "Final Slot Finder must use a native contextual Team Builder section.");
 assert.match(html, /\.team-final-slot \{[^}]*width: 100%;[^}]*max-width: none;[^}]*padding: 0;/, "The global battle-section width must not collapse Final Slot Finder on desktop.");
-assert.match(html, /function renderTeamBuilderFinalSlotFinder\(\)[\s\S]{0,500}selected >= 1 && selected < window\.PvPeakTeamBuilder\.TEAM_SIZE/, "Final Slot Finder must appear only for incomplete 1/6 through 5/6 teams.");
+assert.match(html, /function renderTeamBuilderFinalSlotFinder\(\)[\s\S]{0,650}selected >= 1 && selected < rosterSize && selected === eligibleCount/, "Final Slot Finder must appear only for an incomplete, eligible roster.");
 assert.match(html, /function teamBuilderEligibleOptimizationMembers\([^\n]+[\s\S]{0,800}window\.PvPeakTeamBuilderAnalysis\.rankedOptimizationPokemon\(allPokemon[\s\S]{0,500}speciesKey/, "Candidates must use the ranked roster and preserve Species Clause filtering.");
 assert.match(html, /function prepareTeamBuilderFinalSlotPlan\(\)[\s\S]{0,1800}PvPeakTeamBuilderAnalysis\.createPlan[\s\S]{0,500}finalSlotCandidateId/, "Final Slot Finder must reuse canonical cached matchup jobs.");
 assert.match(html, /function teamBuilderFinalSlotRanking\(\)[\s\S]{0,1400}rankTeamCandidates\([\s\S]{0,200}mode: "append"/, "Final-slot results must use the shared deterministic optimization layer.");
@@ -150,14 +150,14 @@ assert.match(html, /\.team-final-slot-moves \{[^}]*display: flex;[^}]*flex-wrap:
 assert.match(html, /\[teamBuilderMoveLine\(member\?\.fastMoveId[\s\S]{0,160}chargedMoveIds[\s\S]{0,120}teamBuilderMoveLine/, "Final Slot Finder must reuse the roster's typed move-dot presentation.");
 assert.doesNotMatch(html, /team-final-slot-metrics[^\n]*Critical fixed/, "Final Slot Finder cards should omit secondary critical-fix noise.");
 assert.doesNotMatch(html, /team-final-slot-metrics[^\n]*New holes/, "Final Slot Finder cards should omit the always-zero new-holes value.");
-assert.match(html, /candidates ready \\u00b7 \$\{teamBuilderFinalSlotTargetGroups\.length\} priority threats/, "Final Slot Finder status separators must be encoding-safe.");
+assert.match(html, /candidates ready \\u00b7 \$\{teamBuilderFinalSlotTargetGroups\.length\} \$\{targetLabel\}/, "Final Slot Finder status separators must be encoding-safe.");
 assert.match(html, /Find the Pok\\u00e9mon that best repairs your current coverage gaps/, "Final Slot Finder copy must render Pokémon without mojibake.");
 assert.match(html, /No team member has been changed/, "Candidate results must make their non-mutating status explicit before Add to team.");
 assert.match(html, /function captureTeamBuilderComparisonBaseline\(renderNow = true\)[\s\S]{0,700}persistTeamBuilderComparisonBaseline/, "Team A must be a persistent semantic roster snapshot.");
-assert.match(html, /function prepareTeamBuilderComparisonPlan\(\)[\s\S]{0,900}createTeamBuilderPlanForTeam\(teamBuilderComparisonBaseline\)[\s\S]{0,300}uniqueJobs/, "Team comparison must reuse and deduplicate canonical matchup jobs.");
+assert.match(html, /function prepareTeamBuilderComparisonPlan\(\)[\s\S]{0,900}createTeamBuilderPlanForTeam\(baseline\)[\s\S]{0,300}uniqueJobs/, "Team comparison must reuse and deduplicate canonical matchup jobs.");
 assert.match(html, /function renderTeamBuilderComparisonResults\(\)[\s\S]{0,1600}compareTeamCoverage\(groupsA, groupsB\)/, "Comparison results must derive from the deterministic analysis model.");
 assert.match(html, /Coverage rating[\s\S]{0,500}Average rating[\s\S]{0,500}Strong answers[\s\S]{0,500}Unhandled threats/, "Comparison must expose its principal coverage deltas.");
-assert.match(html, /if \(!teamBuilderComparisonBaseline\) captureTeamBuilderComparisonBaseline\(false\)/, "Applying a suggested replacement must preserve the original roster automatically.");
+assert.match(html, /if \(!teamBuilderActiveComparisonBaseline\(\)\) captureTeamBuilderComparisonBaseline\(false\)/, "Applying a suggested replacement must preserve the original roster automatically.");
 assert.match(html, /function teamBuilderSharePayload\(\)[\s\S]{0,220}comparisonBaseline: teamBuilderComparisonBaseline/, "Share links must include the optional comparison baseline.");
 assert.match(html, /function copyTeamBuilderShareLink\(\)[\s\S]{0,800}buildTeamUrl\([\s\S]{0,300}writeManualScenarioLinkToClipboard/, "Team links must reuse the existing resilient clipboard flow.");
 assert.match(html, /function loadSharedTeamFromLocation\(\)[\s\S]{0,500}validateSharedTeamForRuntime\(shareApi\.decodeTeam\(token\)\)/, "Shared teams must decode and pass runtime validation before state is replaced.");

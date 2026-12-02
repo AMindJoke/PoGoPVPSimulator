@@ -42,6 +42,8 @@ Use **Add to meta** in the eligibility preview to choose opponents. **Add all to
 
 After completing the matrix, open **Find replacement** below it and choose a roster member. The search tries a shortlist of up to 80 eligible Great League ranked Pokémon against every opponent in your selected meta. Larger lists reduce the shortlist to keep the search manageable. Results name the opponents newly covered and the ones for which the swap would remove your only winning answer. Applying a suggestion updates the selected slot.
 
+Use **Find next member** or **Find final member** with an incomplete roster. Both searches use the same eligible candidate pool and only the selected cup meta as opponents. After filling your roster, use **Team comparison** to compare two versions of your team against that same field. Team insights also show pairs with shared losses or complementary wins while you build.
+
 Select **Use in Team Builder** to apply a snapshot of the draft to your current team. The cup panel shows each Pokémon's eligibility and CP, explains exclusions, and checks the roster and battle selection sizes. When everyone on the roster is expected to battle, eligible members are selected automatically. For other formats, pick the battlers in the cup panel.
 
 You can also open the editor with **Custom Cup Builder** at the top of Team Builder. With a cup active, the Add and Replace pickers for both teams show Pokémon whose default Great League builds meet the rules. Turn off **Show only cup-eligible Pokémon** to see excluded results and their reasons.
@@ -50,6 +52,6 @@ You can also open the editor with **Custom Cup Builder** at the top of Team Buil
 
 For a 1500 CP cup with three battle picks, open **Against a Team** in Team Builder. Complete both rosters to the size set by the cup. Add the opposing Pokémon by hand or load a saved team. The comparison checks the rules against both rosters and their actual builds before analysis. The cup's meta list is optional for this mode.
 
-Choose **Analyze** to compare the rosters at one shield each and zero starting energy. The suggestions show a lead, switch and closer, and call out opponents with few or no winning answers. Lead, switch and closer are evaluated using the existing role-specific scenarios. **Use trio** updates the cup's battle picks. Matchup details can be opened in Battle.
+Choose **Analyze** to compare the rosters. The default is one shield each and zero starting energy. You can adjust both for the matchup matrix and farm routes. The suggestions show a lead, switch and closer, and call out opponents with few or no winning answers. Lead, switch and closer are evaluated using the existing role-specific scenarios. **Use trio** updates the cup's battle picks. Matchup details can be opened in Battle.
 
 The applied cup and its battle picks are kept for the current page session. **Edit cup** reopens the draft. Apply it again to use the updated rules, or use **Clear cup** to return to the standard meta. Team Builder supports up to six members and one Pokémon per species. The simulator uses Great League builds on both sides. A lower cup cap excludes builds above that cap. Battle picks check the required lineup size and coverage uses the full eligible roster. Cup rules, opponents and picks are not included in saved teams or shared links.

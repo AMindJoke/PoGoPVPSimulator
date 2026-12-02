@@ -59,7 +59,7 @@
   <script src="src/team-builder/team-builder-meta.js"></script>
   <script src="src/analysis/shared-matchup-cache.js?v=20261008-v173"></script>
   <script src="src/analysis/simulation-worker-pool.js?v=20261013-v177"></script>
-  <script src="src/team-builder/team-builder-analysis.js?v=20261202-cup10"></script>
+  <script src="src/team-builder/team-builder-analysis.js?v=20261202-cup12"></script>
   <script src="src/team-builder/team-builder-share.js?v=20261001-v74"></script>
   <script src="src/team-builder/team-builder-library.js?v=20261001-v74-v2"></script>
   <script src="src/ui/team-library.js?v=20261001-v76"></script>
@@ -74,7 +74,7 @@
   <script src="src/team-builder/team-opponent-context.js?v=20261006-v131"></script>
   <script src="src/team-builder/team-role-analysis.js?v=20261006-v131"></script>
   <script src="src/ui/team-roles.js?v=20261007-v152"></script>
-  <script src="src/ui/team-workspace.js?v=20261202-cup11"></script>
+  <script src="src/ui/team-workspace.js?v=20261202-cup12"></script>
   <script src="src/compendium/compendium-model.js"></script>
   <script src="src/compendium/move-reference.js"></script>
   <script src="src/compendium/quick-reference.js"></script>
@@ -14495,7 +14495,7 @@
   <link rel="stylesheet" href="src/ui/analysis-scenario-presentation.css?v=20260929-v2">
   <link rel="stylesheet" href="src/ui/home-presentation.css?v=20260929-v1">
   <link rel="stylesheet" href="src/ui/site-updates.css?v=20261019-news1">
-  <script src="data/site-updates.js?v=20261202-cup11"></script>
+  <script src="data/site-updates.js?v=20261202-cup12"></script>
   <script defer src="src/ui/site-updates.js?v=20261019-news1"></script>
   <link rel="stylesheet" href="src/ui/usability-refinements.css?v=20260930-v1">
   <link rel="stylesheet" href="src/ui/meta-theme-trial.css?v=20261006-v123">
@@ -18405,7 +18405,10 @@
         onUseInTeamBuilder: window.PvPeakTeamBuilder ? (eligibility, opponents, skipped) => {
           cancelTeamBuilderAnalysis(false);
           resetTeamBuilderReplacementEvaluation();
-          teamBuilderCup = { eligibility, opponents, skipped, picks: new Set(), defaultBuildChecks: new Map() };
+          teamBuilderCup = {
+            eligibility, opponents, skipped, picks: new Set(), defaultBuildChecks: new Map(),
+            opponentConditions: { shields: { A: 1, B: 1 }, energy: { A: 0, B: 0 } }
+          };
           navigateAppView("team-builder");
           teamWorkspaceUI?.selectMode("meta");
           $("teamBuilderCupTitle").focus();
@@ -19180,6 +19183,7 @@
       analyzeButton.hidden = total > 0 && cached === total;
       analyzeButton.textContent = cached ? "Prepare remaining" : teamBuilderCup ? "Analyze cup matchups" : "Prepare matchups";
       $("teamBuilderCupAnalyze").disabled = analyzeButton.disabled;
+      $("teamBuilderFinalSlotAnalyze").disabled = teamBuilderAnalysisActive || !teamBuilderMetaDefinition?.pokemonIds.length;
       $("teamBuilderAnalysisCancel").hidden = !teamBuilderAnalysisActive || teamBuilderAnalysisContext !== "coverage";
     }
 
@@ -19609,7 +19613,11 @@
         refreshTeamBuilderAnalysisPlan();
         if (teamBuilderFinalSlotPendingStart) {
           teamBuilderFinalSlotPendingStart = false;
-          setTimeout(startTeamBuilderFinalSlotAnalysis, 0);
+          if (teamBuilderCombinedCoveragePlan().every(job => teamBuilderAnalysisCache.has(job.key))) {
+            void startTeamBuilderFinalSlotAnalysis();
+          } else {
+            showTeamBuilderFinalSlotMessage("Some matchup results are missing. Try the search again.");
+          }
         }
       }
     }
@@ -19972,7 +19980,8 @@
     }
 
     function renderTeamBuilderCoreAnalysis(groups) {
-      const analysis = window.PvPeakTeamBuilderAnalysis.analyzeCores(groups, teamBuilderState.team.length);
+      const activeSlots = teamBuilderCoverageRoster().flatMap((member, slot) => member ? [slot] : []);
+      const analysis = window.PvPeakTeamBuilderAnalysis.analyzeCores(groups, teamBuilderState.team.length, teamBuilderCup ? activeSlots : undefined);
       const weakCores = analysis.weakCores.slice(0, 5);
       const strongCores = analysis.strongCores.slice(0, 5);
       const weakList = $("teamBuilderWeakCoreList");
@@ -20011,7 +20020,8 @@
 
     function teamBuilderFinalSlotContextSignature() {
       const team = (teamBuilderState?.team || []).map(window.PvPeakTeamBuilderAnalysis.memberSignature).join(";");
-      return `${team}|${teamBuilderState?.analysisConfig?.meta || ""}|${teamBuilderState?.analysisConfig?.shields || ""}|${matchupResultVersion}`;
+      return JSON.stringify([team, teamBuilderMetaDefinition?.providerId, teamBuilderCup?.opponents,
+        teamBuilderState?.analysisConfig?.shields, activeSeasonData?.identity, matchupResultVersion]);
     }
 
     function resetTeamBuilderFinalSlotEvaluation() {
@@ -20030,25 +20040,27 @@
       const section = $("teamBuilderFinalSlot");
       if (!section || !teamBuilderState) return;
       const selected = teamBuilderState.team.filter(Boolean).length;
-      const visible = !teamBuilderCup && selected >= 1 && selected < window.PvPeakTeamBuilder.TEAM_SIZE;
+      const rosterSize = teamBuilderCup?.eligibility.rules.rosterSize ?? window.PvPeakTeamBuilder.TEAM_SIZE;
+      const eligibleCount = teamBuilderCoverageRoster().filter(Boolean).length;
+      const visible = selected >= 1 && selected < rosterSize && selected === eligibleCount;
       section.classList.toggle("is-visible", visible);
       if (!visible) {
         if (teamBuilderFinalSlotPlan.length) resetTeamBuilderFinalSlotEvaluation();
         return;
       }
-      const slotsLeft = window.PvPeakTeamBuilder.TEAM_SIZE - selected;
+      const slotsLeft = rosterSize - selected;
       $("teamBuilderFinalSlotTitle").textContent = `Your team has ${slotsLeft} slot${slotsLeft === 1 ? "" : "s"} left`;
       $("teamBuilderFinalSlotCopy").textContent = slotsLeft === 1
         ? "Find the Pok\u00e9mon that best repairs your current coverage gaps."
-        : `Rank the best next member for this ${selected}/6 roster using its current weaknesses.`;
+        : `Rank the best next member for this ${selected}/${rosterSize} roster using its current weaknesses.`;
       $("teamBuilderFinalSlotAnalyze").textContent = slotsLeft === 1 ? "Find final member" : "Find next member";
-      $("teamBuilderFinalSlotAnalyze").disabled = teamBuilderAnalysisActive || !teamBuilderMetaDefinition;
       if (teamBuilderFinalSlotSourceSignature && !teamBuilderFinalSlotSourceSignature.startsWith(`${teamBuilderFinalSlotContextSignature()}|`)) resetTeamBuilderFinalSlotEvaluation();
       renderTeamBuilderFinalSlotProgress();
       if (teamBuilderFinalSlotPlan.length) renderTeamBuilderFinalSlotRanking();
     }
 
     function teamBuilderFinalSlotPriorityGroups() {
+      if (teamBuilderCup) return teamBuilderCurrentCoverageGroups();
       const groups = window.PvPeakTeamBuilderAnalysis.groupResults(teamBuilderThreatAnalysisPlan, teamBuilderAnalysisCache);
       const ranked = window.PvPeakTeamBuilderAnalysis.rankThreatGroups(groups).filter(group => group.threatSummary);
       const structural = ranked.filter(group => group.threatSummary.answerCount <= 1);
@@ -20066,12 +20078,13 @@
       });
       teamBuilderFinalSlotCandidates.clear();
       const jobs = [];
-      teamBuilderEligibleOptimizationMembers().forEach(({ candidateId, member }) => {
+      const limit = teamBuilderCup ? teamBuilderCupCandidateLimit(opponentIds.length) : undefined;
+      teamBuilderEligibleOptimizationMembers({ limit }).forEach(({ candidateId, member }) => {
         teamBuilderFinalSlotCandidates.set(candidateId, member);
         window.PvPeakTeamBuilderAnalysis.createPlan({
           seasonIdentity: activeSeasonData.identity,
           engineVersion: matchupResultVersion,
-          providerId: teamBuilderState.analysisConfig.meta,
+          providerId: teamBuilderMetaDefinition.providerId,
           shields: teamBuilderState.analysisConfig.shields,
           team: [member],
           opponentIds,
@@ -20102,23 +20115,28 @@
     async function startTeamBuilderFinalSlotAnalysis() {
       if (teamBuilderAnalysisActive || !teamBuilderState || !teamBuilderMetaDefinition) return;
       const selected = teamBuilderState.team.filter(Boolean).length;
-      if (selected < 1 || selected >= window.PvPeakTeamBuilder.TEAM_SIZE) return;
+      const rosterSize = teamBuilderCup?.eligibility.rules.rosterSize ?? window.PvPeakTeamBuilder.TEAM_SIZE;
+      if (selected < 1 || selected >= rosterSize || selected !== teamBuilderCoverageRoster().filter(Boolean).length
+          || !teamBuilderMetaDefinition.pokemonIds.length) return;
       const rankingToken = teamBuilderAnalysisRunToken;
-      const rankingState = JSON.stringify(teamBuilderState);
+      const rankingState = teamBuilderFinalSlotContextSignature();
       if (!metaRankingData?.entries?.length) $("teamBuilderFinalSlotProgressWrap").classList.add("is-visible");
       if (!await teamBuilderCandidateRankingReady("teamBuilderFinalSlotStatus")) return;
-      if (teamBuilderAnalysisActive || rankingToken !== teamBuilderAnalysisRunToken || rankingState !== JSON.stringify(teamBuilderState)) return;
+      if (teamBuilderAnalysisActive || rankingToken !== teamBuilderAnalysisRunToken || rankingState !== teamBuilderFinalSlotContextSignature()) return;
       refreshTeamBuilderAnalysisPlan();
       const coveragePlan = teamBuilderCombinedCoveragePlan();
       if (!coveragePlan.length || coveragePlan.some(job => !teamBuilderAnalysisCache.has(job.key))) {
         teamBuilderFinalSlotPendingStart = true;
-        $("teamBuilderFinalSlotProgressWrap").classList.add("is-visible");
+        renderTeamBuilderFinalSlotProgress();
         $("teamBuilderFinalSlotStatus").textContent = "Preparing current team coverage first\u2026";
         startTeamBuilderAnalysis();
         return;
       }
       prepareTeamBuilderFinalSlotPlan();
-      if (!teamBuilderFinalSlotPlan.length || !teamBuilderFinalSlotTargetGroups.length) return;
+      if (!teamBuilderFinalSlotTargetGroups.length || !teamBuilderFinalSlotPlan.length) {
+        showTeamBuilderFinalSlotMessage(teamBuilderCup ? "No eligible ranked Pokémon can fill this slot." : "No ranked Pokémon can fill this slot.");
+        return;
+      }
       $("teamBuilderFinalSlotResults").classList.remove("is-visible");
       teamBuilderAnalysisContext = "final-slot";
       teamBuilderPreparedCombatants.clear();
@@ -20135,6 +20153,12 @@
       else renderTeamBuilderFinalSlotRanking();
     }
 
+    function showTeamBuilderFinalSlotMessage(message) {
+      renderTeamBuilderFinalSlotProgress();
+      $("teamBuilderFinalSlotProgressWrap").classList.add("is-visible");
+      $("teamBuilderFinalSlotStatus").textContent = message;
+    }
+
     function renderTeamBuilderFinalSlotProgress() {
       const wrap = $("teamBuilderFinalSlotProgressWrap");
       if (!wrap) return;
@@ -20144,9 +20168,10 @@
       const done = active ? Math.min(total, teamBuilderAnalysisDone) : cached;
       const progress = total ? Math.round(done / total * 100) : 0;
       wrap.classList.toggle("is-visible", total > 0 || active || teamBuilderFinalSlotPendingStart);
-      if (active) $("teamBuilderFinalSlotStatus").textContent = `Evaluating ${teamBuilderFinalSlotCandidates.size} top-ranked candidates against ${teamBuilderFinalSlotTargetGroups.length} priority threats${teamBuilderAnalysisCacheHits ? ` \u00b7 ${teamBuilderAnalysisCacheHits} cached` : ""}${teamBuilderAnalysisFailed ? ` \u00b7 ${teamBuilderAnalysisFailed} failed` : ""}`;
+      const targetLabel = teamBuilderCup ? "cup opponents" : "priority threats";
+      if (active) $("teamBuilderFinalSlotStatus").textContent = `Evaluating ${teamBuilderFinalSlotCandidates.size} ranked candidates against ${teamBuilderFinalSlotTargetGroups.length} ${targetLabel}${teamBuilderAnalysisCacheHits ? ` \u00b7 ${teamBuilderAnalysisCacheHits} cached` : ""}${teamBuilderAnalysisFailed ? ` \u00b7 ${teamBuilderAnalysisFailed} failed` : ""}`;
       else if (total && cached === total && teamBuilderAnalysisContext === "final-slot" && teamBuilderAnalysisDone === total) $("teamBuilderFinalSlotStatus").textContent = `${teamBuilderAnalysisCacheHits} cached \u00b7 ${total - teamBuilderAnalysisCacheHits - teamBuilderAnalysisFailed} simulated`;
-      else if (total && cached === total) $("teamBuilderFinalSlotStatus").textContent = `${teamBuilderFinalSlotCandidates.size} candidates ready \u00b7 ${teamBuilderFinalSlotTargetGroups.length} priority threats.`;
+      else if (total && cached === total) $("teamBuilderFinalSlotStatus").textContent = `${teamBuilderFinalSlotCandidates.size} candidates ready \u00b7 ${teamBuilderFinalSlotTargetGroups.length} ${targetLabel}.`;
       else if (!teamBuilderFinalSlotPendingStart) $("teamBuilderFinalSlotStatus").textContent = "Search up to 600 top-ranked candidates.";
       $("teamBuilderFinalSlotCount").textContent = `${done} / ${total}`;
       const bar = $("teamBuilderFinalSlotProgress");
@@ -20154,7 +20179,7 @@
       bar.setAttribute("aria-valuemax", String(total));
       bar.setAttribute("aria-valuenow", String(done));
       $("teamBuilderFinalSlotCancel").hidden = !active && !teamBuilderFinalSlotPendingStart;
-      $("teamBuilderFinalSlotAnalyze").disabled = teamBuilderAnalysisActive || !teamBuilderMetaDefinition;
+      $("teamBuilderFinalSlotAnalyze").disabled = teamBuilderAnalysisActive || !teamBuilderMetaDefinition?.pokemonIds.length;
       if (!active) renderTeamBuilderAnalysisProgress();
     }
 
@@ -20181,7 +20206,7 @@
       results.classList.toggle("is-visible", ranking.length > 0);
       if (!ranking.length) return;
       const visible = ranking.slice(0, teamBuilderFinalSlotShowTop50 ? 50 : 5);
-      $("teamBuilderFinalSlotResultsCopy").textContent = `${teamBuilderAnalysisActive ? "Search in progress · " : ""}${ranking.length} complete candidates compared across ${teamBuilderFinalSlotTargetGroups.length} priority threats. No team member has been changed.`;
+      $("teamBuilderFinalSlotResultsCopy").textContent = `${teamBuilderAnalysisActive ? "Search in progress · " : ""}${ranking.length} complete candidates compared across ${teamBuilderFinalSlotTargetGroups.length} ${teamBuilderCup ? "cup opponents" : "priority threats"}. No team member has been changed.`;
       const list = $("teamBuilderFinalSlotRanking");
       list.innerHTML = visible.map((item, index) => {
         const member = teamBuilderFinalSlotCandidates.get(item.candidateId);
@@ -20206,7 +20231,8 @@
     function applyTeamBuilderFinalSlot(candidateId) {
       const member = teamBuilderFinalSlotCandidates.get(candidateId);
       const slot = teamBuilderState?.team?.findIndex(candidate => !candidate) ?? -1;
-      if (!member || slot < 0 || teamBuilderAnalysisActive) return;
+      if (!member || slot < 0 || teamBuilderAnalysisActive ||
+          !teamBuilderFinalSlotSourceSignature.startsWith(`${teamBuilderFinalSlotContextSignature()}|`)) return;
       try {
         cancelTeamBuilderAnalysis(false);
         teamBuilderState = window.PvPeakTeamBuilder.setMember(teamBuilderState, slot, { ...member, build: teamBuilderResolvedBuild(findPokemon(candidateId), "default") });
@@ -20394,6 +20420,7 @@
         const member = teamBuilderDefaultMember(pokemon, { includeRank: false });
         if (!member || member.chargedMoveIds.length < selectedChargedMoveLimit(pokemon)
           || !Number.isFinite(member.build.cp) || member.build.cp > 1500) continue;
+        if (teamBuilderCup && !teamBuilderCup.eligibility.evaluate(pokemon, { cp: member.build.cp }).eligible) continue;
         candidates.push({ candidateId: pokemon.id, member });
         if (candidates.length === limit) break;
       }
@@ -20405,8 +20432,8 @@
       const originalId = teamBuilderState.team[teamBuilderReplacementSlot].pokemonId;
       return teamBuilderEligibleOptimizationMembers({
         ignoreSlot: teamBuilderReplacementSlot,
-        limit: teamBuilderCupReplacementLimit(),
-        eligible: pokemon => pokemon.id !== originalId && teamBuilderCupDefaultBuildCheck(pokemon).eligible
+        limit: teamBuilderCupCandidateLimit(teamBuilderReplacementOpponentIds().length),
+        eligible: pokemon => pokemon.id !== originalId
       });
     }
 
@@ -20414,8 +20441,8 @@
       return teamBuilderCup?.opponents || teamBuilderReplacementTargets;
     }
 
-    function teamBuilderCupReplacementLimit() {
-      return Math.max(1, Math.min(80, Math.floor(4000 / teamBuilderReplacementOpponentIds().length)));
+    function teamBuilderCupCandidateLimit(opponentCount) {
+      return Math.max(1, Math.min(80, Math.floor(4000 / opponentCount)));
     }
 
     function teamBuilderCupReplacementReady() {
@@ -20511,7 +20538,7 @@
       const progress = total ? Math.round(done / total * 100) : 0;
       const opponentCount = teamBuilderReplacementOpponentIds().length;
       const cupReady = replacementActive || teamBuilderCupReplacementReady();
-      const candidateCount = teamBuilderReplacementCandidates.size || (teamBuilderCup ? teamBuilderCupReplacementLimit() : teamBuilderEligibleReplacementMembers().length);
+      const candidateCount = teamBuilderReplacementCandidates.size || (teamBuilderCup ? teamBuilderCupCandidateLimit(opponentCount) : teamBuilderEligibleReplacementMembers().length);
       const status = $("teamBuilderReplacementStatus");
       if (!opponentCount) status.textContent = "Select at least one current threat.";
       else if (!cupReady && !total) status.textContent = "Complete the cup matchup matrix to compare replacements.";
@@ -20588,7 +20615,7 @@
     function applyTeamBuilderReplacement(candidateId) {
       const member = teamBuilderReplacementCandidates.get(candidateId);
       if (!member || teamBuilderAnalysisActive || teamBuilderReplacementSourceSignature !== teamBuilderReplacementSignature()) return;
-      if (!teamBuilderComparisonBaseline) captureTeamBuilderComparisonBaseline(false);
+      if (!teamBuilderActiveComparisonBaseline()) captureTeamBuilderComparisonBaseline(false);
       try {
         teamBuilderState = window.PvPeakTeamBuilder.setMember(teamBuilderState, teamBuilderReplacementSlot, { ...member, build: teamBuilderResolvedBuild(findPokemon(candidateId), "default") });
       } catch (_) { return; }
@@ -20606,29 +20633,45 @@
       return teamA.every((member, slot) => window.PvPeakTeamBuilderAnalysis.memberSignature(member) === window.PvPeakTeamBuilderAnalysis.memberSignature(teamB[slot]));
     }
 
+    function teamBuilderActiveComparisonBaseline() {
+      return teamBuilderCup ? teamBuilderCup.comparisonBaseline : teamBuilderComparisonBaseline;
+    }
+
+    function teamBuilderCanCompareRosters() {
+      const rosterSize = teamBuilderCup?.eligibility.rules.rosterSize ?? window.PvPeakTeamBuilder.TEAM_SIZE;
+      return !!teamBuilderMetaDefinition?.pokemonIds.length && teamBuilderState.team.filter(Boolean).length === rosterSize
+        && teamBuilderCoverageRoster().filter(Boolean).length === rosterSize;
+    }
+
     function teamBuilderComparisonSignature() {
-      const baseline = (teamBuilderComparisonBaseline || []).map(window.PvPeakTeamBuilderAnalysis.memberSignature).join(";");
-      const current = teamBuilderState.team.map(window.PvPeakTeamBuilderAnalysis.memberSignature).join(";");
-      return `${baseline}|${current}|${teamBuilderState.analysisConfig.meta}|${teamBuilderState.analysisConfig.shields}|${matchupResultVersion}`;
+      const baseline = (teamBuilderActiveComparisonBaseline() || []).map(window.PvPeakTeamBuilderAnalysis.memberSignature).join(";");
+      return `${baseline}|${teamBuilderFinalSlotContextSignature()}`;
     }
 
     function captureTeamBuilderComparisonBaseline(renderNow = true) {
-      if (teamBuilderAnalysisActive || !teamBuilderState?.team?.every(Boolean)) return;
-      teamBuilderComparisonBaseline = JSON.parse(JSON.stringify(teamBuilderState.team));
+      if (teamBuilderAnalysisActive || !teamBuilderCanCompareRosters()) return;
+      const baseline = JSON.parse(JSON.stringify(teamBuilderState.team));
+      if (teamBuilderCup) teamBuilderCup.comparisonBaseline = baseline;
+      else {
+        teamBuilderComparisonBaseline = baseline;
+        persistTeamBuilderComparisonBaseline();
+      }
       teamBuilderComparisonBaselinePlan = [];
       teamBuilderComparisonPlan = [];
       teamBuilderComparisonSourceSignature = "";
-      persistTeamBuilderComparisonBaseline();
       if (renderNow) renderTeamBuilderComparison();
     }
 
     function clearTeamBuilderComparisonBaseline() {
       if (teamBuilderAnalysisActive) return;
-      teamBuilderComparisonBaseline = null;
+      if (teamBuilderCup) teamBuilderCup.comparisonBaseline = null;
+      else {
+        teamBuilderComparisonBaseline = null;
+        persistTeamBuilderComparisonBaseline();
+      }
       teamBuilderComparisonBaselinePlan = [];
       teamBuilderComparisonPlan = [];
       teamBuilderComparisonSourceSignature = "";
-      persistTeamBuilderComparisonBaseline();
       renderTeamBuilderComparison();
     }
 
@@ -20651,8 +20694,9 @@
     }
 
     function prepareTeamBuilderComparisonPlan() {
-      if (!teamBuilderComparisonBaseline || !teamBuilderMetaDefinition) return;
-      teamBuilderComparisonBaselinePlan = createTeamBuilderPlanForTeam(teamBuilderComparisonBaseline);
+      const baseline = teamBuilderActiveComparisonBaseline();
+      if (!baseline || !teamBuilderCanCompareRosters()) return;
+      teamBuilderComparisonBaselinePlan = createTeamBuilderPlanForTeam(baseline);
       const currentPlan = createTeamBuilderPlanForTeam(teamBuilderState.team);
       const uniqueJobs = new Map();
       [...teamBuilderComparisonBaselinePlan, ...currentPlan].forEach(job => uniqueJobs.set(job.key, job));
@@ -20662,25 +20706,31 @@
 
     function renderTeamBuilderComparison() {
       const section = $("teamBuilderComparison");
-      const visible = !teamBuilderCup && !!teamBuilderMetaDefinition && !!teamBuilderState?.team?.every(Boolean);
+      const visible = teamBuilderCanCompareRosters();
       section.classList.toggle("is-visible", visible);
       if (!visible) return;
-      renderTeamBuilderComparisonRoster("teamBuilderComparisonTeamA", teamBuilderComparisonBaseline, teamBuilderState.team, "#bd5260");
-      renderTeamBuilderComparisonRoster("teamBuilderComparisonTeamB", teamBuilderState.team, teamBuilderComparisonBaseline, "#2f8e62");
-      $("teamBuilderComparisonSetBaseline").textContent = teamBuilderComparisonBaseline ? "Update Team A" : "Set current as Team A";
-      $("teamBuilderComparisonClear").hidden = !teamBuilderComparisonBaseline;
-      const sameTeam = teamBuilderComparisonBaseline && teamBuilderTeamsMatch(teamBuilderComparisonBaseline, teamBuilderState.team);
-      if (!teamBuilderComparisonBaseline || sameTeam) {
+      const baseline = teamBuilderActiveComparisonBaseline();
+      renderTeamBuilderComparisonRoster("teamBuilderComparisonTeamA", baseline, teamBuilderState.team, "#bd5260");
+      renderTeamBuilderComparisonRoster("teamBuilderComparisonTeamB", teamBuilderState.team, baseline, "#2f8e62");
+      $("teamBuilderComparisonSetBaseline").textContent = baseline ? "Update Team A" : "Set current as Team A";
+      $("teamBuilderComparisonClear").hidden = !baseline;
+      const sameTeam = baseline && teamBuilderTeamsMatch(baseline, teamBuilderState.team);
+      if (!baseline || sameTeam) {
         teamBuilderComparisonPlan = [];
         teamBuilderComparisonSourceSignature = "";
         $("teamBuilderComparisonResults").classList.remove("is-visible");
-      } else if (teamBuilderComparisonSourceSignature !== teamBuilderComparisonSignature()) prepareTeamBuilderComparisonPlan();
+      } else if (teamBuilderComparisonSourceSignature !== teamBuilderComparisonSignature()) {
+        $("teamBuilderComparisonResults").classList.remove("is-visible");
+        prepareTeamBuilderComparisonPlan();
+      }
       renderTeamBuilderComparisonProgress();
       if (teamBuilderComparisonPlan.length && teamBuilderComparisonPlan.every(job => teamBuilderAnalysisCache.has(job.key))) renderTeamBuilderComparisonResults();
     }
 
     function startTeamBuilderComparisonAnalysis() {
-      if (teamBuilderAnalysisActive || !teamBuilderComparisonBaseline || teamBuilderTeamsMatch(teamBuilderComparisonBaseline, teamBuilderState.team)) return;
+      const baseline = teamBuilderActiveComparisonBaseline();
+      if (teamBuilderAnalysisActive || !baseline || !teamBuilderCanCompareRosters() ||
+          teamBuilderTeamsMatch(baseline, teamBuilderState.team)) return;
       prepareTeamBuilderComparisonPlan();
       if (!teamBuilderComparisonPlan.length) return;
       teamBuilderAnalysisContext = "comparison";
@@ -20704,9 +20754,10 @@
       const cached = total ? teamBuilderComparisonPlan.reduce((count, job) => count + Number(teamBuilderAnalysisCache.has(job.key)), 0) : 0;
       const comparisonActive = teamBuilderAnalysisActive && teamBuilderAnalysisContext === "comparison";
       const done = comparisonActive ? Math.min(total, teamBuilderAnalysisDone) : cached;
-      const sameTeam = teamBuilderComparisonBaseline && teamBuilderTeamsMatch(teamBuilderComparisonBaseline, teamBuilderState.team);
+      const baseline = teamBuilderActiveComparisonBaseline();
+      const sameTeam = baseline && teamBuilderTeamsMatch(baseline, teamBuilderState.team);
       const status = $("teamBuilderComparisonStatus");
-      if (!teamBuilderComparisonBaseline) status.textContent = "Save the current roster as Team A to begin.";
+      if (!baseline) status.textContent = "Save the current roster as Team A to begin.";
       else if (sameTeam) status.textContent = "Team B currently matches Team A. Change the roster or apply a replacement.";
       else if (comparisonActive) status.textContent = `Preparing both teams${teamBuilderAnalysisCacheHits ? ` · ${teamBuilderAnalysisCacheHits} cached` : ""}${teamBuilderAnalysisFailed ? ` · ${teamBuilderAnalysisFailed} failed` : ""}`;
       else if (total && cached === total) status.textContent = "Both teams are ready for a full meta comparison.";
@@ -20717,7 +20768,7 @@
       bar.style.setProperty("--analysis-progress", `${progress}%`);
       bar.setAttribute("aria-valuemax", String(total));
       bar.setAttribute("aria-valuenow", String(done));
-      $("teamBuilderComparisonPrepare").disabled = teamBuilderAnalysisActive || !teamBuilderComparisonBaseline || !!sameTeam || !total || cached === total;
+      $("teamBuilderComparisonPrepare").disabled = teamBuilderAnalysisActive || !baseline || !!sameTeam || !total || cached === total;
       $("teamBuilderComparisonCancel").hidden = !comparisonActive;
       $("teamBuilderComparisonSetBaseline").disabled = teamBuilderAnalysisActive;
       $("teamBuilderComparisonClear").disabled = teamBuilderAnalysisActive;
@@ -20738,7 +20789,8 @@
     }
 
     function renderTeamBuilderComparisonResults() {
-      if (!teamBuilderComparisonBaseline || !teamBuilderComparisonPlan.length || !teamBuilderComparisonPlan.every(job => teamBuilderAnalysisCache.has(job.key))) return;
+      if (!teamBuilderActiveComparisonBaseline() || !teamBuilderComparisonPlan.length ||
+          !teamBuilderComparisonPlan.every(job => teamBuilderAnalysisCache.has(job.key))) return;
       const groupsA = window.PvPeakTeamBuilderAnalysis.groupResults(teamBuilderComparisonBaselinePlan, teamBuilderAnalysisCache);
       const currentPlan = createTeamBuilderPlanForTeam(teamBuilderState.team);
       const groupsB = window.PvPeakTeamBuilderAnalysis.groupResults(currentPlan, teamBuilderAnalysisCache);
@@ -21084,9 +21136,18 @@
       catch (_) { teamBuilderFeedback("Opponent team could not be saved in this browser."); }
     }
     function teamBuilderOpponentComparison() {
-      return { ...teamBuilderOpponentState,
-        shields: teamBuilderCup ? { A: 1, B: 1 } : teamBuilderOpponentShields,
-        energy: teamBuilderCup ? { A: 0, B: 0 } : teamBuilderOpponentEnergy };
+      return { ...teamBuilderOpponentState, ...(teamBuilderCup?.opponentConditions || {
+        shields: teamBuilderOpponentShields, energy: teamBuilderOpponentEnergy
+      }) };
+    }
+
+    function updateTeamBuilderOpponentCondition(field, side, value) {
+      cancelTeamBuilderAnalysis(false);
+      teamBuilderOpponentComparison()[field][side] = value;
+      if (!teamBuilderCup) persistTeamOpponent();
+      refreshTeamOpponentPlan();
+      teamOpponentUIController.renderResults();
+      renderTeamBuilderAnalysisProgress();
     }
 
     function teamBuilderSelectedTrioIds() {
@@ -21309,7 +21370,17 @@
         },
         useTrio: useRoleTrio,
         share: copyTeamMatchupLink,
-        energy: (side, value) => { try { const next=window.PvPeakTeamOpponent.energy(value); cancelTeamBuilderAnalysis(false); teamBuilderOpponentEnergy[side]=next; $("teamOpponentEnergyError").hidden=true; persistTeamOpponent(); refreshTeamOpponentPlan(); teamOpponentUIController.renderResults(); renderTeamBuilderAnalysisProgress(); } catch(error) { $("teamOpponentEnergyError").textContent=error.message; $("teamOpponentEnergyError").hidden=false; } },
+        energy: (side, value) => {
+          const errorMessage = $("teamOpponentEnergyError");
+          try {
+            const energy = window.PvPeakTeamOpponent.energy(value);
+            errorMessage.hidden = true;
+            updateTeamBuilderOpponentCondition("energy", side, energy);
+          } catch (error) {
+            errorMessage.textContent = error.message;
+            errorMessage.hidden = false;
+          }
+        },
         cache: teamBuilderAnalysisCache, isActive: () => teamBuilderAnalysisActive && teamBuilderAnalysisContext === "opponent",
         failed: () => teamBuilderAnalysisContext === "opponent" ? teamBuilderAnalysisFailed : 0,
         renderSlot: renderTeamBuilderSlot, setSprite, rosterPresentation: updateTeamBuilderRosterPresentation,
@@ -21321,7 +21392,7 @@
         analyze: startTeamOpponentAnalysis, cancel: () => cancelTeamBuilderAnalysis(true),
         load: () => teamLibraryUIController.open("opponent", $("teamOpponentLoad")), save: () => teamLibraryUIController.open("opponent-save", $("teamOpponentSave")),
         clear: () => { cancelTeamBuilderAnalysis(false); teamBuilderOpponentUndo = teamBuilderOpponentState; teamBuilderOpponentState = window.PvPeakTeamBuilder.createState(); $("teamOpponentUndo").hidden = false; persistTeamOpponent(); refreshTeamOpponentPlan(); teamOpponentUIController.render(); },
-        shields: (side, value) => { cancelTeamBuilderAnalysis(false); teamBuilderOpponentShields[side] = Number(value); persistTeamOpponent(); refreshTeamOpponentPlan(); teamOpponentUIController.renderResults(); renderTeamBuilderAnalysisProgress(); }
+        shields: (side, value) => updateTeamBuilderOpponentCondition("shields", side, Number(value))
       });
       teamWorkspaceUI = window.PvPeakTeamWorkspace.create({ cup: () => teamBuilderCup, farmState: currentTeamTrioFarmState, startFarm: startTeamTrioFarmAnalysis, startComparison: startTeamOpponentAnalysis, cancelComparison: () => cancelTeamBuilderAnalysis(true), comparisonActive: () => teamBuilderAnalysisActive && teamBuilderAnalysisContext === "opponent", comparisonFailed: () => teamBuilderAnalysisContext === "opponent" ? teamBuilderAnalysisFailed : 0, startRoles: () => teamRolesAnalysis.start(), cancelRoles: () => teamRolesAnalysis.cancel(), escapeHtml, own: () => teamBuilderState, opponent: teamBuilderOpponentComparison, trioIds: teamBuilderSelectedTrioIds, rolesState: () => teamRolesAnalysis.state(), rolesUI: () => teamRolesUI, delay: () => teamRolesAnalysis.delay(), rows: () => window.PvPeakTeamOpponent.rows(teamBuilderOpponentPlan, teamBuilderAnalysisCache), resultLabel: result => teamOpponentUIController.resultLabel(result), resultMarkup: result => teamOpponentUIController.resultMarkup(result), setSprite, battle: (slot, enemy) => teamOpponentUIController.battle(slot, enemy), roleBattle: openTeamRoleMatchup });
       $("teamOpponentUndo").onclick = () => { if (!teamBuilderOpponentUndo) return; cancelTeamBuilderAnalysis(false); teamBuilderOpponentState = teamBuilderOpponentUndo; teamBuilderOpponentUndo = null; $("teamOpponentUndo").hidden = true; persistTeamOpponent(); refreshTeamOpponentPlan(); teamOpponentUIController.render(); };
@@ -39233,7 +39304,7 @@
 
     if (typeof navigator !== "undefined" && typeof window !== "undefined" && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js?v=20261202-v228").catch(error => {
+        navigator.serviceWorker.register("./sw.js?v=20261202-v229").catch(error => {
           console.warn("Offline support could not be enabled.", error);
         });
       }, { once: true });

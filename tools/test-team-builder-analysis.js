@@ -248,4 +248,9 @@ assert.deepEqual(
 );
 assert.equal(Analysis.summarizeTeamCoverage(comparisonA).favorableMatchups, 4);
 
+const shortCup = { ...scoreGroup("cup-target", [null, 420, null, 650, null, null]), activeSlots: [1, 3] };
+assert.equal(Analysis.compareTeamCoverage([shortCup], [shortCup]).teamA.coverageRating, 650);
+assert.deepEqual(Analysis.analyzeCores([shortCup], 6, shortCup.activeSlots).strongCores[0].slots, [1, 3]);
+assert.equal(Analysis.analyzeCores([shortCup], 6, shortCup.activeSlots).fragileAnswers[0].backupSlot, 1);
+
 console.log("Team Builder analysis planning tests passed.");
