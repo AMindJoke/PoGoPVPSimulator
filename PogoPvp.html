@@ -30,6 +30,9 @@
   <script src="data/seasons/season-generated-loader.js?v=20261202-daydream-live"></script>
   <script src="data/seasons/season-catalog.js?v=20261202-daydream-live"></script>
   <script src="src/season/season-context.js?v=20261202-daydream-live"></script>
+  <script src="src/cup-builder/cup-rules.js?v=20261202-cup4"></script>
+  <script src="src/ui/custom-cup-builder.js?v=20261202-cup4"></script>
+  <link rel="stylesheet" href="src/ui/custom-cup-builder.css?v=20261202-cup4">
   <script src="src/performance/perf-debug.js"></script>
   <script src="src/iv-optimization.js"></script>
   <script src="src/reliability/battle-reliability.js?v=20261104-planner-v52"></script>
@@ -14492,7 +14495,7 @@
   <link rel="stylesheet" href="src/ui/analysis-scenario-presentation.css?v=20260929-v2">
   <link rel="stylesheet" href="src/ui/home-presentation.css?v=20260929-v1">
   <link rel="stylesheet" href="src/ui/site-updates.css?v=20261019-news1">
-  <script src="data/site-updates.js?v=20261202-daydream-live"></script>
+  <script src="data/site-updates.js?v=20261202-cup4"></script>
   <script defer src="src/ui/site-updates.js?v=20261019-news1"></script>
   <link rel="stylesheet" href="src/ui/usability-refinements.css?v=20260930-v1">
   <link rel="stylesheet" href="src/ui/meta-theme-trial.css?v=20261006-v123">
@@ -14521,6 +14524,7 @@
       <button id="teamBuilderTab" type="button" data-view-target="team-builder">Team Builder</button>
       <button id="fastCountTrainerTab" type="button" data-view-target="fast-count-trainer">Fast Count</button>
       <button id="compendiumTab" type="button" data-view-target="compendium">Compendium</button>
+      <button type="button" data-view-target="custom-cup">Cup Builder</button>
     </nav>
   </header>
   <aside id="seasonBanner" class="season-banner" aria-live="polite" hidden>
@@ -15345,12 +15349,24 @@
     <div id="teamBuilderView" class="app-view team-builder-view">
       <section class="team-builder-shell" aria-labelledby="teamBuilderTitle">
         <header class="team-builder-head">
-          <div class="team-builder-head-copy"><span>Competitive roster</span><h2 id="teamBuilderTitle">Build your Show 6 team</h2><p>Build a team of six and prepare it for matchup analysis.</p></div>
+          <div class="team-builder-head-copy"><span>Competitive roster</span><h2 id="teamBuilderTitle">Build your Show 6 team</h2><p>Build a team of six and prepare it for matchup analysis.</p><button id="teamBuilderOpenCup" class="secondary" type="button">Custom Cup Builder</button></div>
           <div class="team-builder-head-actions"><label class="team-builder-league"><span>League</span><select id="teamBuilderLeague" aria-label="Team Builder league"></select></label><div class="team-builder-library-actions"><button id="teamBuilderLibrary" class="secondary" type="button" aria-haspopup="dialog">Saved teams</button><button id="teamBuilderCopyLink" class="secondary team-builder-share" type="button">Copy Team Link</button></div><span id="teamBuilderShareFeedback" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span></div>
         </header>
         <div id="teamBuilderShareError" class="team-builder-share-error" role="alert" hidden><span>This shared team could not be loaded. The link may be invalid or incompatible.</span><button id="teamBuilderShareErrorDismiss" class="secondary" type="button">Use my current team</button></div>
         <div class="team-builder-summary"><strong>Your team</strong><span id="teamBuilderSlotProgress" class="team-slot-progress" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="teamBuilderCount">0 of 6 selected</span></div>
         <div id="teamBuilderRoster" class="team-roster-grid" aria-label="Six Pokemon team slots"></div>
+        <section id="teamBuilderCup" aria-labelledby="teamBuilderCupTitle" hidden>
+          <header>
+            <div><h3 id="teamBuilderCupTitle" tabindex="-1"></h3><p id="teamBuilderCupSummary" role="status"></p></div>
+            <div class="cup-team-actions">
+              <button id="teamBuilderCupEdit" class="secondary" type="button">Edit cup</button>
+              <button id="teamBuilderCupClear" class="secondary" type="button">Clear cup</button>
+            </div>
+          </header>
+          <p id="teamBuilderCupLimits">Eligibility checks the CP of your Great League builds. Matchup analysis uses the selected Great League meta.</p>
+          <p id="teamBuilderCupIssues" role="status"></p>
+          <ul id="teamBuilderCupMembers" aria-label="Cup roster checks"></ul>
+        </section>
         <div id="teamBuilderFeedback" class="team-builder-feedback" role="status" aria-live="polite"></div>
         <details id="teamOpponentPanel" class="team-opponent-panel">
           <summary>Opponent team <small>Compare your answers against a specific roster</small></summary>
@@ -15415,6 +15431,7 @@
     </div>
 
     <div id="fastCountTrainerView" class="app-view fast-count-trainer-view" aria-label="Fast Count Trainer"></div>
+    <div id="customCupView" class="app-view" role="region" aria-label="Custom Cup Builder"></div>
 
     <div id="compendiumView" class="app-view compendium-view">
       <div class="compendium-workspace">
@@ -15444,6 +15461,7 @@
     <strong>More tools</strong>
     <div class="home-lab-more-menu-list">
       <button type="button" data-more-target="scenario-review"><span class="home-lab-more-item-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 8h9v6H6zM17 18h9v6h-9zM10.5 14v4h11"/><circle cx="10.5" cy="18" r="2"/><circle cx="21.5" cy="14" r="2"/></svg></span><span class="home-lab-more-item-label">Scenario Review</span><span aria-hidden="true">&#8250;</span></button>
+      <button type="button" data-more-target="custom-cup"><span class="home-lab-more-item-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M10 6h12v8c0 4-2 6-6 6s-6-2-6-6zm0 2H5v3c0 3 2 5 5 5m12-8h5v3c0 3-2 5-5 5m-6 4v6m-5 0h10"/></svg></span><span class="home-lab-more-item-label">Cup Builder</span><span aria-hidden="true">&#8250;</span></button>
       <button type="button" data-more-target="analysis"><span class="home-lab-more-item-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="14" cy="14" r="8"/><path d="m20 20 7 7M10 15l3-3 3 2 3-4"/></svg></span><span class="home-lab-more-item-label">Pokemon Analysis</span><span aria-hidden="true">&#8250;</span></button>
       <button type="button" data-more-target="fast-count-trainer"><span class="home-lab-more-item-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 7h16M8 16h16M8 25h16"/><circle cx="11" cy="7" r="3"/><circle cx="20" cy="16" r="3"/><circle cx="15" cy="25" r="3"/></svg></span><span class="home-lab-more-item-label">Fast Count</span><span aria-hidden="true">&#8250;</span></button>
       <button type="button" data-more-target="compendium"><span class="home-lab-more-item-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 6h8c2 0 3 1 3 3v17c0-2-1-3-3-3H7zM25 6h-5c-1.3 0-2 .7-2 2v18c0-2 1.7-3 3-3h4z"/><path d="M10 11h5M10 15h5M21 11h2M21 15h2"/></svg></span><span class="home-lab-more-item-label">Compendium</span><span aria-hidden="true">&#8250;</span></button>
@@ -15474,6 +15492,7 @@
       <div class="modal-head"><div><h2 id="teamBuilderPickerTitle">Add Pokemon</h2><p class="team-picker-copy">Choose a league-ready Pokemon. Species already on the team cannot be selected twice.</p></div><button id="teamBuilderPickerClose" class="modal-close" type="button" aria-label="Close Pokemon picker">x</button></div>
       <div class="team-picker-filters"><button id="teamBuilderFavorites" class="secondary pokemon-favorites-filter" type="button" aria-pressed="false">★ Favorites</button></div>
       <input id="teamBuilderPickerSearch" class="team-picker-search" type="search" autocomplete="off" placeholder="Search Pokemon, form, or Shadow" aria-label="Search Pokemon">
+      <label id="teamBuilderPickerCupFilter" hidden><input id="teamBuilderPickerCupEligible" type="checkbox"> Show only cup-eligible Pokémon</label>
       <div id="teamBuilderPickerResults" class="team-picker-results" role="listbox" aria-label="Pokemon results"></div>
     </div>
   </div>
@@ -15943,6 +15962,7 @@
     const TEAM_BUILDER_COMPARISON_STORAGE_KEY = "pvpeak-team-builder-comparison-v1";
     const TEAM_BUILDER_THREAT_POOL_SIZE = 120;
     let teamBuilderState = window.PvPeakTeamBuilder?.createState?.() || null;
+    let teamBuilderCup = null;
     let teamBuilderOpponentState = window.PvPeakTeamBuilder?.createState?.() || null;
     let teamBuilderOpponentPlan = [];
     let teamBuilderOpponentShields = { A: 1, B: 1 };
@@ -16461,6 +16481,8 @@
       $("teamBuilderMatchupModal").onclick = event => { if (event.target === $("teamBuilderMatchupModal")) closeTeamBuilderMatchup(); };
       $("teamBuilderMatchupModal").onkeydown = event => trapTeamBuilderModalFocus(event, closeTeamBuilderMatchup);
       $("teamBuilderPickerSearch").oninput = renderTeamBuilderPickerResults;
+      $("teamBuilderOpenCup").onclick = () => navigateAppView("custom-cup");
+      $("teamBuilderPickerCupEligible").onchange = renderTeamBuilderPickerResults;
       $("teamBuilderPickerSearch").onkeydown = event => {
         if (event.key === "Escape") closeTeamBuilderPicker();
         if (event.key === "ArrowDown") {
@@ -18316,7 +18338,59 @@
       $("compendiumArticleTitle").focus?.();
     }
 
-    const supportedAppViews = new Set(["home", "simulator", "scenario-review", "meta", "analysis", "team-builder", "fast-count-trainer", "compendium"]);
+    const supportedAppViews = new Set(["home", "simulator", "scenario-review", "meta", "analysis", "team-builder", "fast-count-trainer", "compendium", "custom-cup"]);
+    let customCupBuilder = null;
+
+    function openCustomCupBuilder() {
+      if (customCupBuilder || !window.PvPeakCustomCupBuilder || !window.PvPeakCupRules) return;
+      const baseById = new Map(gm.pokemon.map(p => [p.speciesId, p]));
+      const sourceById = new Map([...baseById, ...megaOverlay.pokemon.map(p => [p.speciesId, p])]);
+      // In this Game Master, the absence of a category tag on a known species
+      // means ordinary. Apply species tags to its forms, including the Mega overlay.
+      const categoryByDex = new Map();
+      for (const p of gm.pokemon) {
+        if (!Number.isSafeInteger(p.dex) || p.dex <= 0) continue;
+        const category = categoryByDex.get(p.dex) || { legendary: false, mythical: false };
+        category.legendary ||= p.tags?.includes("legendary") === true;
+        category.mythical ||= p.tags?.includes("mythical") === true;
+        categoryByDex.set(p.dex, category);
+      }
+      const byId = new Map(allPokemon.map(p => [p.id, p]));
+      const pokemon = allPokemon.filter(p => !p.aliasId && !p.tags.includes("duplicate"));
+      const species = new Set(pokemon.map(p => window.PvPeakCupRules.identityOf(p)?.speciesId).filter(Boolean));
+      const metadata = new Map(pokemon.map(p => {
+        const source = sourceById.get(p.id);
+        const minimumLevel = source?.levelFloor ?? baseById.get(p.id)?.levelFloor ?? 1;
+        const level = cpMultipliers.find(([level]) => level >= minimumLevel);
+        const complete = [source?.baseStats?.atk, source?.baseStats?.def, source?.baseStats?.hp]
+          .every(value => Number.isFinite(value) && value > 0);
+        return [p.id, {
+          ...categoryByDex.get(p.dex),
+          released: source?.released, types: p.types,
+          shadow: source ? p.form.kind === "shadow" : undefined,
+          mega: source ? p.form.isMega || p.form.isPrimal : undefined,
+          minimumCp: complete && level ? pokemonStatsAtLevel(p, 0, 0, 0, ...level).cp : null
+        }];
+      }));
+      customCupBuilder = window.PvPeakCustomCupBuilder.create($("customCupView"), {
+        pokemon,
+        teamSize: window.PvPeakTeamBuilder?.TEAM_SIZE,
+        onUseInTeamBuilder: window.PvPeakTeamBuilder ? eligibility => {
+          teamBuilderCup = { eligibility, picks: new Set(), defaultBuildChecks: new Map() };
+          navigateAppView("team-builder");
+          $("teamBuilderCupTitle").focus();
+        } : undefined,
+        context: {
+          getMetadata: p => metadata.get(p.id),
+          resolvePokemon: id => {
+            const canonical = window.PvPeakRankingDetails.canonicalPokemonId(id, key => byId.get(key));
+            return metadata.has(canonical) ? byId.get(canonical) : undefined;
+          },
+          hasTarget: ({ kind, id }) => kind === "form" ? metadata.has(id) : species.has(id)
+        },
+        escapeHtml, displayName, setPokemonImage, searchScore: pokemonSearchScore, normalizeSearch: normalizeSearchText
+      });
+    }
 
     function setMobileMoreOpen(open) {
       const menu = $("mobileMoreMenu");
@@ -18325,7 +18399,7 @@
     }
 
     function syncMobileNavigation(view) {
-      const moreViews = new Set(["scenario-review", "analysis", "fast-count-trainer", "compendium"]);
+      const moreViews = new Set(["analysis", "fast-count-trainer", "compendium", "custom-cup"]);
       document.querySelectorAll("[data-mobile-target]").forEach(button => {
         const target = button.dataset.mobileTarget;
         const active = target === view || (target === "more" && moreViews.has(view));
@@ -18404,6 +18478,7 @@
       if (next === "analysis") renderPokemonAnalysis();
       if (next === "team-builder") renderTeamBuilder();
       if (next === "fast-count-trainer") renderFastCountTrainer();
+      if (next === "custom-cup") openCustomCupBuilder();
       if (next === "compendium") {
         renderJudgeCompendium();
         if (previous !== "compendium") syncCompendiumRoute(currentCompendiumRoute());
@@ -18625,6 +18700,68 @@
       initTeamBuilderCollapsibles.ready = true;
     }
 
+    function renderTeamBuilderCup() {
+      const panel = $("teamBuilderCup");
+      panel.hidden = !teamBuilderCup;
+      $("teamBuilderOpenCup").hidden = !panel.hidden;
+      if (!teamBuilderCup) return;
+      const { eligibility, picks } = teamBuilderCup;
+      const { rules } = eligibility;
+      const members = teamBuilderState.team.filter(Boolean);
+      const roster = members.map(({ pokemonId, build }) => {
+        const pokemon = findPokemon(pokemonId);
+        const cp = build.cp ?? (pokemon
+          ? statsForIvSpread(pokemon, build.ivAtk, build.ivDef, build.ivHp, { includeRank: false }).cp : null);
+        return { pokemonId, cp };
+      });
+      const automatic = rules.battleSize === rules.rosterSize;
+      const selection = () => roster.flatMap(({ pokemonId }, index) => picks.has(pokemonId) ? [index] : []);
+      const report = eligibility.evaluateTeam({ roster, battleSelection: selection() });
+      const eligibleIds = new Set(roster.filter((_, index) => report.members[index].eligible).map(member => member.pokemonId));
+      for (const id of picks) if (!eligibleIds.has(id)) picks.delete(id);
+      if (automatic) {
+        picks.clear();
+        if (eligibleIds.size <= rules.battleSize) for (const id of eligibleIds) picks.add(id);
+      }
+      const battleSelection = selection();
+      const validation = eligibility.evaluateTeam({ roster, battleSelection });
+      const title = $("teamBuilderCupTitle");
+      title.textContent = rules.name || "Custom cup";
+      $("teamBuilderCupSummary").textContent = `${rules.cpCap === null ? "No CP cap" : `CP ≤ ${rules.cpCap}`} · ${members.length}/${rules.rosterSize} roster · ${picks.size}/${rules.battleSize} battle picks`;
+      $("teamBuilderCupLimits").textContent = "Eligibility checks the CP of your Great League builds. Matchup analysis uses the selected Great League meta."
+        + (rules.allowDuplicateSpecies ? " Team Builder allows one Pokémon per species." : "");
+      $("teamBuilderCupIssues").textContent = validation.valid ? "Ready for this cup." : validation.issues
+        .filter(issue => issue.code !== "ILLEGAL_MEMBER").map(issue => issue.message).join(" ");
+      $("teamBuilderCupEdit").onclick = () => {
+        navigateAppView("custom-cup");
+        $("customCupView").querySelector('[name="name"]').focus();
+      };
+      $("teamBuilderCupClear").onclick = () => {
+        teamBuilderCup = null;
+        renderTeamBuilderCup();
+        $("teamBuilderOpenCup").focus();
+      };
+      const list = $("teamBuilderCupMembers");
+      list.innerHTML = roster.map(({ pokemonId, cp }, index) => {
+        const member = members[index];
+        const evaluation = validation.members[index];
+        const picked = picks.has(pokemonId);
+        return `<li><div><strong>${escapeHtml(member.name)}</strong>${cp === null ? "" : ` <small>CP ${cp}</small>`}
+          <span class="${evaluation.eligible ? "" : "cup-ineligible"}">${evaluation.eligible ? "Eligible" : escapeHtml(evaluation.explanations.join(" "))}</span></div>
+          ${automatic ? "" : `<button class="secondary" type="button" data-cup-pick="${index}" aria-pressed="${picked}"
+            aria-label="Battle pick for ${escapeHtml(member.name)}"${!evaluation.eligible || (!picked && picks.size >= rules.battleSize) ? " disabled" : ""}>${picked ? "Picked" : "Pick"}</button>`}</li>`;
+      }).join("");
+      list.querySelectorAll("[data-cup-pick]").forEach(button => {
+        button.onclick = () => {
+          const index = Number(button.dataset.cupPick);
+          const { pokemonId } = roster[index];
+          if (!picks.delete(pokemonId)) picks.add(pokemonId);
+          renderTeamBuilderCup();
+          list.querySelector(`[data-cup-pick="${index}"]`)?.focus();
+        };
+      });
+    }
+
     function renderTeamBuilder() {
       if (!window.PvPeakTeamBuilder || !teamBuilderState) return;
       const league = $("teamBuilderLeague");
@@ -18653,6 +18790,7 @@
         if (pokemon && image) setPokemonImage(image, pokemon);
       });
       updateTeamBuilderRosterPresentation();
+      renderTeamBuilderCup();
       renderTeamBuilderMeta();
       renderTeamBuilderFinalSlotFinder();
       const validTrio = teamBuilderTrioIds.filter(id => teamBuilderState.team.some(member => member?.pokemonId === id));
@@ -20930,6 +21068,8 @@
       teamBuilderPickerReturnFocus = trigger || document.activeElement;
       $("teamBuilderPickerTitle").textContent = teamBuilderEditableState().team[slot] ? `Replace slot ${slot + 1}` : `Add Pokemon · Slot ${slot + 1}`;
       $("teamBuilderPickerSearch").value = "";
+      $("teamBuilderPickerCupFilter").hidden = target !== "own" || !teamBuilderCup;
+      $("teamBuilderPickerCupEligible").checked = true;
       renderTeamBuilderPickerResults();
       $("teamBuilderPickerModal").classList.add("open");
       $("teamBuilderPickerModal").setAttribute("aria-hidden", "false");
@@ -21143,6 +21283,18 @@
       }
     }
 
+    function teamBuilderCupDefaultBuildCheck(pokemon) {
+      const { eligibility, defaultBuildChecks } = teamBuilderCup;
+      if (!defaultBuildChecks.has(pokemon.id)) {
+        const form = eligibility.evaluate(pokemon);
+        const check = form.eligible
+          ? eligibility.evaluate(pokemon, { cp: teamBuilderResolvedBuild(pokemon, "default", {}, { includeRank: false }).cp })
+          : form;
+        defaultBuildChecks.set(pokemon.id, check);
+      }
+      return defaultBuildChecks.get(pokemon.id);
+    }
+
     function renderTeamBuilderPickerResults() {
       if (!teamBuilderState || teamBuilderPickerSlot == null) return;
       const query = normalizeSearchText($("teamBuilderPickerSearch")?.value || "");
@@ -21155,13 +21307,19 @@
       }
       if (!query) list = pokemonFavorites.order(list);
       if (pokemonFavoriteFilters.team) list = list.filter(pokemon => pokemonFavorites.has(pokemon.id));
+      const cup = teamBuilderEditTarget === "own" && teamBuilderCup;
+      const onlyEligible = cup && $("teamBuilderPickerCupEligible").checked;
+      if (cup) list = list.filter(pokemon => !pokemon.aliasId && !pokemon.tags.includes("duplicate"));
+      if (onlyEligible) list = list.filter(pokemon => teamBuilderCupDefaultBuildCheck(pokemon).eligible);
+      const cupReason = pokemon => cup ? teamBuilderCupDefaultBuildCheck(pokemon).explanations.join(" ") : "";
       const duplicate = pokemon => window.PvPeakTeamBuilder.duplicateSlot(teamBuilderEditableState(), { pokemonId: pokemon.id, dex: pokemon.dex }, teamBuilderPickerSlot) >= 0;
       renderPokemonSuggestionList($("teamBuilderPickerResults"), list.slice(0, 80), {
-        isDisabled: duplicate,
-        disabledText: () => "Already on team · Species Clause",
+        isDisabled: pokemon => !!cupReason(pokemon) || duplicate(pokemon),
+        disabledText: pokemon => cupReason(pokemon) || "Already on team · Species Clause",
         onSelect: addTeamBuilderMember,
         refresh: renderTeamBuilderPickerResults,
-        emptyText: pokemonFavoriteFilters.team ? "No matching favorites. Use the stars in All Pokémon to save favorites." : "No Pokemon found"
+        emptyText: onlyEligible ? "No eligible Pokémon match. Turn off the cup filter to see exclusions."
+          : pokemonFavoriteFilters.team ? "No matching favorites. Use the stars in All Pokémon to save favorites." : "No Pokemon found"
       });
     }
 
@@ -38810,7 +38968,7 @@
 
     if (typeof navigator !== "undefined" && typeof window !== "undefined" && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js?v=20261202-v218").catch(error => {
+        navigator.serviceWorker.register("./sw.js?v=20261202-v221").catch(error => {
           console.warn("Offline support could not be enabled.", error);
         });
       }, { once: true });

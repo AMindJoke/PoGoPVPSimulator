@@ -7,6 +7,16 @@
   // Newest releases first. Keep older entries; Home shows only the latest three.
   return [
     {
+      id: "20261202-custom-cup-builder",
+      date: "2026-12-02",
+      category: "Team Builder",
+      title: "Build a team for your own cup",
+      changes: [
+        "Set a CP cap, choose allowed types and add bans or exceptions. Cup Builder shows which Pokémon can enter and why. Your latest valid draft is saved in this browser.",
+        "Apply the cup in Team Builder to check your lineup and filter the Pokémon picker."
+      ]
+    },
+    {
       id: "20261202-daydream-destinations",
       date: "2026-12-02",
       category: "Battle & Meta",

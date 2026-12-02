@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "pogo-pvp-simulator";
-const CACHE_VERSION = "2026-12-02-v218-daydream-live";
+const CACHE_VERSION = "2026-12-02-v221-custom-cup";
 const CACHE_NAME = `${CACHE_PREFIX}-${CACHE_VERSION}`;
 
 const CORE_ASSETS = [
@@ -33,6 +33,9 @@ const CORE_ASSETS = [
   "./data/seasons/next-season.js",
   "./data/seasons/season-catalog.js?v=20261202-daydream-live",
   "./src/season/season-context.js?v=20261202-daydream-live",
+  "./src/cup-builder/cup-rules.js?v=20261202-cup4",
+  "./src/ui/custom-cup-builder.js?v=20261202-cup4",
+  "./src/ui/custom-cup-builder.css?v=20261202-cup4",
   "./data/compendium/mechanics.json",
   "./data/compendium/rulings.json",
   "./data/compendium/glossary.json",
@@ -78,7 +81,7 @@ const CORE_ASSETS = [
   "./src/ui/analysis-scenario-presentation.js",
   "./src/ui/home-presentation.css",
   "./src/ui/site-updates.css?v=20261019-news1",
-  "./data/site-updates.js?v=20261202-daydream-live",
+  "./data/site-updates.js?v=20261202-cup4",
   "./src/ui/site-updates.js?v=20261019-news1",
   "./src/ui/usability-refinements.css",
   "./src/ui/meta-theme-trial.css?v=20261006-v123",

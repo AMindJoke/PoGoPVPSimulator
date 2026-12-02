@@ -1,5 +1,7 @@
 {
   "scripts": {
+    "test:custom-cup": "node tools/test-custom-cup-rules.js && node tools/test-custom-cup-ui-contract.js",
+    "test:custom-cup-browser": "node tools/test-custom-cup-browser.js",
     "test:november-content": "node tools/test-november-content.js",
     "test:type-effectiveness": "node tools/test-type-effectiveness.js",
     "test:ranking-variants": "node tools/test-ranked-moveset-variants.js",

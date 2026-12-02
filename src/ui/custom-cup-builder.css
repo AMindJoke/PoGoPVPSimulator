@@ -1,0 +1,118 @@
+body #customCupView { display: none; width: min(100%, 1140px); min-width: 0; margin-inline: auto; }
+body[data-view="custom-cup"] #customCupView { display: grid; }
+#customCupView .cup-heading,
+#customCupView .cup-panel {
+  display: grid;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+}
+#customCupView .cup-heading { gap: 4px; }
+#customCupView :is(h2, h3, p, fieldset, ul) { margin: 0; }
+#customCupView p { color: var(--muted); line-height: 1.4; }
+#customCupView .cup-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 14px; }
+#customCupView .cup-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
+#customCupView :is(.cup-fields > label:not(.cup-option), .cup-type-mode) { display: grid; min-width: 0; gap: 4px; font-size: 13px; font-weight: 700; }
+#customCupView .cup-full { grid-column: 1 / -1; }
+#customCupView :is(input:not([type="checkbox"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--panel);
+  font: inherit;
+}
+#customCupView textarea { resize: vertical; }
+#customCupView .cup-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 700;
+}
+#customCupView input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+#customCupView .cup-category-options,
+#customCupView [data-cup-exceptions],
+#customCupView .cup-type-filter > div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+#customCupView .cup-type-filter { min-width: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 7px; }
+#customCupView .cup-type-filter legend { padding-inline: 5px; font-weight: 750; }
+#customCupView .cup-list { list-style: none; padding: 0; }
+#customCupView .cup-picker-list { max-height: 255px; overflow-y: auto; }
+#customCupView .cup-preview-list { max-height: min(66vh, 680px); overflow-y: auto; }
+#customCupView .cup-list > li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+}
+#customCupView .cup-list img { flex: 0 0 40px; object-fit: contain; }
+#customCupView .cup-pokemon-copy { display: grid; gap: 2px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
+#customCupView .cup-pokemon-copy small { color: var(--muted); line-height: 1.35; }
+#customCupView .cup-pokemon-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+#customCupView :is(.cup-pokemon-actions button, .cup-exception, [data-cup-more]) { padding: 6px 9px; font-size: 12px; }
+#customCupView .cup-exception { max-width: 100%; overflow-wrap: anywhere; }
+#customCupView [data-cup-count] { color: var(--ink); font-weight: 750; }
+#customCupView [data-cup-errors] { color: var(--danger); padding-inline-start: 20px; }
+#customCupView [hidden] { display: none; }
+
+.cup-team-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#teamBuilderOpenCup { margin-top: 8px; }
+#teamBuilderOpenCup[hidden], #teamBuilderPickerCupFilter[hidden] { display: none; }
+#teamBuilderPickerCupFilter:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 4px;
+  color: var(--ink);
+  font-size: 13px;
+}
+#teamBuilderPickerCupEligible { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+#teamBuilderCup:not([hidden]) {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+}
+#teamBuilderCup > header, #teamBuilderCupMembers > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#teamBuilderCup :is(h3, p, ul) { margin: 0; overflow-wrap: anywhere; }
+#teamBuilderCup :is(p, small) { color: var(--muted); line-height: 1.4; }
+#teamBuilderCupMembers { list-style: none; padding: 0; }
+#teamBuilderCupMembers > li { padding: 8px 0; border-top: 1px solid var(--line); }
+#teamBuilderCupMembers span { display: block; font-size: 13px; }
+#teamBuilderCupMembers .cup-ineligible { color: var(--danger); }
+#teamBuilderCupMembers [aria-pressed="true"] { border-color: var(--accent); }
+
+@media (max-width: 900px) {
+  #customCupView .cup-layout { grid-template-columns: minmax(0, 1fr); }
+  #customCupView :is(.cup-panel, .cup-heading) { padding: 12px; }
+  #customCupView :is(input:not([type="checkbox"]), select, textarea, .cup-option, button) { min-height: 44px; }
+  #customCupView .cup-preview-list { max-height: 55vh; }
+  #teamBuilderCup button, #teamBuilderOpenCup, #teamBuilderPickerCupFilter:not([hidden]) { min-height: 44px; }
+}
+
+@media (max-width: 420px) {
+  #customCupView .cup-fields { grid-template-columns: minmax(0, 1fr); }
+  #customCupView .cup-picker-list > li { display: grid; grid-template-columns: 40px minmax(0, 1fr); }
+  #customCupView .cup-pokemon-actions { grid-column: 2; }
+}

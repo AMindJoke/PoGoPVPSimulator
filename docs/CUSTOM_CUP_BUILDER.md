@@ -1,0 +1,43 @@
+# Custom Cup Builder
+
+Open **Cup Builder** from the desktop navigation or the mobile **More** menu. The editor uses the active season's roster and the application's existing Pokémon search, sprites and CP formula. The latest valid draft is saved in this browser and restored after a reload.
+
+## Rules schema
+
+| Field | Type and default |
+|---|---|
+| `schemaVersion` | `1`. Omit for a new v1 draft. Other versions are rejected. |
+| `name`, `description` | Optional text. |
+| `cpCap` | Integer CP of at least 10. Defaults to 1500. Use `null` for no cap. |
+| `format` | `open-3` (3/3), `show-6-pick-3` (6/3), or `custom`. Defaults to `open-3`. |
+| `rosterSize`, `battleSize` | Preset roster and selection sizes, or positive custom sizes with selection no larger than the roster. Custom defaults to 6/3. |
+| `allowedTypes`, `excludedTypes` | Lists of lowercase types. Both default to empty. |
+| `typingMode` | `any` or `all` selected allowed types. Defaults to `any`. One excluded type is enough to reject an entry. |
+| `allowShadow`, `allowLegendary`, `allowMythical` | Booleans. Default to true. |
+| `allowMega` | Boolean covering Mega and Primal forms. Defaults to false. |
+| `allowDuplicateSpecies` | Boolean. Defaults to false. |
+| `allowedPokemon`, `bannedPokemon` | Lists of `{ kind: "form", id: "charizard_mega_x" }` or `{ kind: "species", id: "dex:6" }`. Both default to empty. |
+
+## Eligibility order
+
+The evaluator validates the rules and resolves the Pokémon's form ID and Pokédex number. Explicit bans take precedence. An explicit allowance waives only the allowed-type requirement. Unreleased forms, excluded types, disallowed categories and over-cap Pokémon still fail. The evaluator reports an exclusion when metadata needed by a rule is unavailable.
+
+The Pokédex number groups forms for species exceptions and duplicate checks. Form exceptions apply to a single stable ID. A Shadow, regional or Mega form can have a different typing and eligibility result from the base form. The app reads release status and category tags from the active Game Master and its Mega overlay. Legendary and Mythical classification is shared across forms by Pokédex number.
+
+Moveset aliases and records marked as duplicates are omitted from the picker. Roster validation resolves aliases with a known canonical form.
+
+The preview checks theoretical minimum CP using the Game Master level floor where present. Roster validation checks the CP supplied by the caller for each member. Encounter availability, IV floors and recalculating a build from its level and IVs are outside the scope of Phase 1.
+
+## Integration
+
+`src/cup-builder/cup-rules.js` is available as a CommonJS module and as `PvPeakCupRules` in the browser. `createCupEligibility(rawRules, context)` compiles a rule set once. It exposes `evaluate(pokemon, build?)`, `getEligiblePokemon(list)` and `evaluateTeam(team)`. The adapter accepts `getMetadata(pokemon)`, `resolvePokemon(formId)` and `hasTarget({ kind, id })` callbacks. An evaluator without a metadata adapter expects `released`, `types`, `minimumCp` and the category flags on each Pokémon record.
+
+Team validation takes `{ roster: [{ pokemonId, cp }], battleSelection: [0, 2, 4] }`. Selection indices are zero-based. The result includes roster and selection issues plus per-member eligibility. In Phase 1, formats describe roster and pick sizes for validation through the API.
+
+## Check a roster in Team Builder
+
+Select **Use in Team Builder** to apply a snapshot of the draft to your current team. The cup panel shows each Pokémon's eligibility and CP, explains exclusions, and checks the roster and battle selection sizes. When everyone on the roster is expected to battle, eligible members are selected automatically. For other formats, pick the battlers in the cup panel.
+
+You can also open the editor with **Custom Cup Builder** at the top of Team Builder. With a cup active, your Add and Replace picker shows Pokémon whose default Great League builds meet the rules. Turn off **Show only cup-eligible Pokémon** to see excluded results and their reasons. The opponent picker uses the normal Team Builder roster.
+
+The cup and its battle picks are kept for the current page session. **Edit cup** reopens the draft. Apply it again to use the updated rules, or use **Clear cup** to remove the check. Team Builder supports up to six members and one Pokémon per species. The cup checks existing Great League builds, including when the cap differs, and the matchup tools continue to use the selected Great League meta. Cup rules and picks are not included in saved teams or shared links.
