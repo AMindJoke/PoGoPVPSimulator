@@ -8,7 +8,10 @@ const presentationStyles = fs.readFileSync(path.join(__dirname, "..", "src", "te
 
 assert.match(html, /src="src\/team-builder\/team-builder-state\.js"/);
 assert.match(html, /src="src\/team-builder\/team-builder-meta\.js"/);
-assert.match(html, /src="src\/team-builder\/team-builder-analysis\.js\?v=20261019-ranking-guard"/);
+const analysisAsset = html.match(/src="(src\/team-builder\/team-builder-analysis\.js\?v=[^"]+)"/)?.[1];
+assert.ok(analysisAsset, "Team Builder analysis must load a versioned script.");
+const serviceWorker = fs.readFileSync(path.join(__dirname, "..", "sw.js"), "utf8");
+assert.ok(serviceWorker.includes(`"./${analysisAsset}"`), "Offline must load the same Team Builder analysis version.");
 assert.match(html, /src="src\/team-builder\/team-builder-share\.js(?:\?v=[^"]+)?"/);
 assert.match(html, /id="teamBuilderTab"[^>]+data-view-target="team-builder"/);
 assert.match(html, /id="teamBuilderView" class="app-view team-builder-view"/);
@@ -119,7 +122,7 @@ assert.match(html, /function openTeamBuilderMatchup[\s\S]{0,900}teamBuilderBattl
 assert.match(html, /function loadTeamBuilderBattleFromLocation[\s\S]{0,900}applyTeamBuilderBattleSide\("p1", payload\.left\)[\s\S]{0,350}runBattleToEnd\(\{ runtimeContext: "matrix", scrollTarget: "timeline" \}\)/, "Direct Team Builder Battle links must restore both canonical combatants and run the matrix-context simulation.");
 assert.match(html, /Opens Battle simulation in a new tab/, "Coverage matchup controls must announce their new-tab behavior accessibly.");
 assert.match(html, /const launchLabel = `\$\{accessible\}\. Opens Battle simulation in a new tab\.`[\s\S]{0,1000}aria-label="\$\{escapeHtml\(launchLabel\)\}"/, "Matrix cells must expose text-based results and new-tab behavior for accessibility.");
-assert.match(html, /function renderTeamBuilderInsights\(groups\)[\s\S]{0,500}analyzeCoverage\(groups\)/, "Team insights must derive from the deterministic coverage model.");
+assert.match(html, /const insights = window\.PvPeakTeamBuilderAnalysis\.analyzeCoverage\(groups\);[\s\S]{0,650}renderTeamBuilderInsights\(groups, insights\)/, "Team insights must derive from the deterministic coverage model.");
 assert.match(html, /insights\.threats\.slice\(0, 5\)[\s\S]{0,200}insights\.bestCovered\.slice\(0, 5\)/, "Threat and best-covered summaries must remain intentionally compact.");
 assert.match(html, /No favorable matchup[\s\S]{0,300}hard losses[\s\S]{0,100}Avg/, "Threat rows must explain missing answers and hard losses without relying on severity color.");
 assert.match(html, /function renderTeamBuilderCoreAnalysis\(groups\)[\s\S]{0,500}analyzeCores\(groups, teamBuilderState\.team\.length\)/, "Core Analysis must derive from the deterministic analysis module.");

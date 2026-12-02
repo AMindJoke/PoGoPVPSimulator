@@ -7,6 +7,16 @@
   // Newest releases first. Keep older entries; Home shows only the latest three.
   return [
     {
+      id: "20261202-custom-cup-coverage",
+      date: "2026-12-02",
+      category: "Team Builder",
+      title: "Find the gaps in your cup team",
+      changes: [
+        "Start with the current Great League meta filtered by your cup rules, then add or remove any opponents you want.",
+        "Above the matchup matrix, filter to opponents with zero or one winning answer and see who on your team wins the most matchups."
+      ]
+    },
+    {
       id: "20261202-custom-cup-meta",
       date: "2026-12-02",
       category: "Team Builder",

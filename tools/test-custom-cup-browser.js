@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const http = require("node:http");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 const { chromium } = require(path.join(process.env.USERPROFILE, ".cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright"));
 const root = path.resolve(__dirname, "..");
 const mime = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".json": "application/json" };
@@ -23,6 +24,9 @@ async function checkWorkspace(browser, origin, width) {
   const session = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
   try {
     await session.route("**/*", route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
+    await session.route("**/data/great-league-meta.json", route => route.fulfill({ json: {
+      league: "great", cpCap: 1500, pokemon: ["azumarill", "blastoise", "lanturn", "lanturn", "umbreon", "missing_form"]
+    } }));
     const page = await session.newPage();
     await page.addInitScript(() => {
       localStorage.setItem("pvpeak-team-builder-v1", JSON.stringify({
@@ -168,6 +172,22 @@ async function checkWorkspace(browser, origin, width) {
     await page.locator("#teamBuilderAnalysisCount").getByText("6 / 6", { exact: true }).waitFor();
     assert.equal(await results.count(), 2);
     assert.equal(await results.locator('[data-team-matchup-opponent="azumarill"]').count(), 3);
+    const summary = page.locator("#teamBuilderCupCoverageSummary");
+    const answers = await results.evaluateAll(rows => rows.map(row => [...row.querySelectorAll("[data-team-matchup-slot]")]
+      .filter(button => Number(button.getAttribute("aria-label").match(/battle rating (\d+)/)[1]) > 500).length));
+    assert.equal(await summary.isVisible(), true);
+    assert.match(await summary.locator("#teamBuilderCupCoverageWins").innerText(), /^\d of 2 opponents analyzed$/);
+    for (const [bucket, label] of [[0, "No winning answer"], [1, "One winning answer"]]) {
+      const count = answers.filter(total => total === bucket).length;
+      const filter = summary.getByRole("button", { name: `${label} · ${count}`, exact: true });
+      assert.equal(await filter.isEnabled(), count > 0);
+      if (!count) continue;
+      await filter.click();
+      assert.equal(await results.count(), count);
+      assert.equal(await filter.getAttribute("aria-pressed"), "true");
+      await summary.getByRole("button", { name: "All opponents" }).click();
+      assert.equal(await results.count(), 2);
+    }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
     await panel.getByRole("button", { name: "Clear cup" }).click();
     assert.equal(await panel.isVisible(), false);
@@ -192,6 +212,14 @@ async function checkWorkspace(browser, origin, width) {
     await cup.getByRole("button", { name: "Meta opponents (2)", exact: true }).click();
     assert.equal(await preview.locator("li").count(), 2);
     await cup.getByRole("button", { name: "Remove ban rule for Azumarill" }).waitFor();
+    const seedMeta = cup.getByRole("button", { name: "Add current Great League meta", exact: true });
+    await seedMeta.click();
+    await cup.getByRole("status").filter({ hasText: "Added 1 from the current Great League meta." }).waitFor();
+    assert.equal(await preview.locator("li").count(), 3);
+    await preview.getByRole("button", { name: "Remove Lanturn from meta", exact: true }).waitFor();
+    await seedMeta.click();
+    await cup.getByRole("status").filter({ hasText: "All eligible Great League meta opponents are already selected." }).waitFor();
+    await preview.getByRole("button", { name: "Remove Lanturn from meta", exact: true }).click();
     const bulkAdd = cup.getByRole("button", { name: /^Add all to meta/ });
     assert.equal(await bulkAdd.isVisible(), false);
     await cup.getByLabel("Show", { exact: true }).selectOption("eligible");
@@ -223,6 +251,17 @@ async function main() {
     browser = await chromium.launch({ channel: "msedge", headless: true });
     const origin = `http://127.0.0.1:${server.address().port}`;
     for (const width of [360, 390, 901, 1440]) await checkWorkspace(browser, origin, width);
+    const fileSession = await browser.newContext();
+    try {
+      await fileSession.route(/^https?:\/\//, route => route.abort());
+      const page = await fileSession.newPage();
+      const pageUrl = new URL(pathToFileURL(path.join(root, "PogoPvp.html")));
+      pageUrl.searchParams.set("view", "custom-cup");
+      await page.goto(pageUrl.href, { waitUntil: "domcontentloaded" });
+      await page.getByRole("button", { name: "Add current Great League meta", exact: true }).click();
+      await page.locator("[data-cup-meta-hint]").getByText(/Added [1-9]\d* from the current Great League meta/).waitFor();
+      console.log("File preview loaded the current Great League opponents from its bundled ranking metadata.");
+    } finally { await fileSession.close(); }
   } finally {
     await browser?.close();
     server.close();

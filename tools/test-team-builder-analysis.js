@@ -82,10 +82,15 @@ const coverageInsights = Analysis.analyzeCoverage([
   scoreGroup("balanced", [700, 650, 550, 500, 350, 300]),
   scoreGroup("covered", [800, 750, 700, 650, 590, 580]),
   scoreGroup("critical", [200, 200, 200, 200, 200, 200]),
+  scoreGroup("solo", [499, 500, 300, 400, 501, 500]),
   scoreGroup("pending", [700, null, 500, 500, 500, 500])
 ]);
-assert.equal(coverageInsights.completedOpponents, 3, "Only complete opponent rows may enter threat analysis.");
+assert.equal(coverageInsights.completedOpponents, 4, "Only complete opponent rows may enter threat analysis.");
 assert.equal(coverageInsights.noAnswerCount, 1);
+assert.equal(coverageInsights.oneAnswerCount, 1);
+assert.equal(coverageInsights.leadingWins, 2);
+assert.deepEqual(coverageInsights.leadingSlots, [0, 1, 2, 4], "Keep all tied leaders in roster order.");
+assert.deepEqual(Analysis.analyzeCoverage([scoreGroup("draw", [500, 500, 500, 500, 500, 500])]).leadingSlots, []);
 assert.equal(coverageInsights.threats[0].opponentId, "critical", "The most severe simulated weakness must rank first.");
 assert.equal(coverageInsights.bestCovered[0].opponentId, "covered", "The opponent with the most winning answers must rank first in best covered.");
 assert.deepEqual(coverageInsights.bestCovered[0].answerSlots, [0, 1, 2, 3, 4, 5]);

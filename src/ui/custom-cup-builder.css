@@ -124,6 +124,7 @@ body[data-view="custom-cup"] #customCupView { display: grid; }
 #customCupView .cup-exclusion-reason { font-size: 13px; font-weight: 700; line-height: 1.35; }
 #customCupView .cup-meta-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 #customCupView .cup-meta-controls p { font-size: 13px; }
+#customCupView .cup-meta-controls [data-cup-meta-hint] { flex-basis: 100%; }
 #customCupView .cup-meta-toggle { flex: 0 0 auto; padding: 6px 9px; font-size: 12px; }
 #customCupView .cup-eligible-label { color: var(--accent); font-size: 12px; font-weight: 750; }
 #customCupView .cup-preview-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
@@ -177,6 +178,28 @@ body[data-view="custom-cup"] #customCupView { display: grid; }
 #teamBuilderCupMembers .cup-ineligible { color: var(--danger); }
 #teamBuilderCupMembers [aria-pressed="true"] { border-color: var(--accent); }
 
+#teamBuilderCupCoverageSummary:not([hidden]) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+  padding: 10px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.team-cup-coverage-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+#teamBuilderView .team-cup-coverage-filters button { min-height: 36px; font-size: 12px; }
+#teamBuilderView .team-cup-coverage-filters button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.team-cup-coverage-leader { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.team-cup-coverage-leader small { color: var(--muted); font-size: 12px; }
+
 @media (max-width: 900px) {
   #customCupView .cup-layout { grid-template-columns: minmax(0, 1fr); }
   #customCupView :is(.cup-panel, .cup-heading) { padding: 12px; }
@@ -185,6 +208,7 @@ body[data-view="custom-cup"] #customCupView { display: grid; }
   #customCupView .cup-mobile-jump { display: inline-flex; align-items: center; }
   #customCupView .cup-type-chip, #customCupView .cup-type-controls button { min-height: 44px; }
   #teamBuilderCup button, #teamBuilderOpenCup, #teamBuilderPickerCupFilter:not([hidden]) { min-height: 44px; }
+  #teamBuilderView .team-cup-coverage-filters button { min-height: 44px; }
 }
 
 @media (max-width: 420px) {

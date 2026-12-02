@@ -80,6 +80,7 @@
           </div>
           <div class="cup-meta-controls">
             <button type="button" class="secondary" data-cup-show-meta>Meta opponents (0)</button>
+            <button type="button" class="secondary" data-cup-seed-meta>Add current Great League meta</button>
             <button type="button" class="secondary" data-cup-add-all>Add all to meta</button>
             <p data-cup-meta-hint role="status">Add eligible Pokémon to the field your team will face.</p>
           </div>
@@ -104,6 +105,9 @@
     const metaIds = new Set();
     const metaBuildChecks = new Map();
     const addAll = get("[data-cup-add-all]");
+    const seedMeta = get("[data-cup-seed-meta]");
+    const metaHint = get("[data-cup-meta-hint]");
+    let loadingCurrentMeta = false;
     let compiled;
     let rows = [];
     let eligibleCount = 0;
@@ -222,7 +226,7 @@
         newOpponents.forEach(id => metaIds.add(id));
         saveDraft();
         renderPreview();
-        get("[data-cup-meta-hint]").textContent = `Added ${newOpponents.length} ${newOpponents.length === 1 ? "opponent" : "opponents"} to the meta.`;
+        metaHint.textContent = `Added ${newOpponents.length} ${newOpponents.length === 1 ? "opponent" : "opponents"} to the meta.`;
         get("[data-cup-show-meta]").focus({ preventScroll: true });
       };
       if (compiled.valid) {
@@ -268,6 +272,7 @@
         get(`[data-cup-clear-types="${name}"]`).disabled = types.length === 0;
       }
       const tooLarge = compiled.rules?.rosterSize > options.teamSize;
+      seedMeta.disabled = !compiled.valid || loadingCurrentMeta;
       useInTeamBuilder.disabled = !compiled.valid || tooLarge;
       teamLimit.textContent = !compiled.valid ? "Fix the cup rules before applying them."
         : tooLarge ? `Team Builder supports up to ${options.teamSize} roster members.` : "";
@@ -289,6 +294,44 @@
       limit = pageSize;
       renderPreview();
     }
+
+    seedMeta.hidden = typeof options.loadCurrentMeta !== "function";
+    seedMeta.onclick = async () => {
+      loadingCurrentMeta = true;
+      seedMeta.disabled = true;
+      metaHint.textContent = "Loading the current Great League meta…";
+      try {
+        const ids = await options.loadCurrentMeta();
+        const eligibility = api.createCupEligibility(readRules(), context);
+        if (!eligibility.valid) {
+          metaHint.textContent = "Fix the cup rules and try again.";
+          return;
+        }
+        let eligible = 0;
+        const before = metaIds.size;
+        const source = new Map(ids.map(id => context.resolvePokemon(id)).filter(Boolean).map(entry => [entry.id, entry]));
+        for (const entry of source.values()) {
+          if (!eligibility.evaluate(entry).eligible || options.opponentBuildReason(entry, eligibility)) continue;
+          eligible++;
+          metaIds.add(entry.id);
+        }
+        const count = metaIds.size - before;
+        if (count) {
+          saveDraft();
+          showMeta();
+          get("[data-cup-show-meta]").focus({ preventScroll: true });
+        }
+        metaHint.textContent = count
+          ? `Added ${count} from the current Great League meta.`
+          : eligible ? "All eligible Great League meta opponents are already selected."
+          : "No opponents from the current Great League meta match these rules.";
+      } catch (_) {
+        metaHint.textContent = "Could not load the current Great League meta. Try again.";
+      } finally {
+        loadingCurrentMeta = false;
+        seedMeta.disabled = !api.normalizeCupRules(readRules()).valid;
+      }
+    };
 
     function scheduleRefresh() {
       if (renderRequest !== null) return;

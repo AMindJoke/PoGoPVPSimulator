@@ -31,8 +31,8 @@
   <script src="data/seasons/season-catalog.js?v=20261202-daydream-live"></script>
   <script src="src/season/season-context.js?v=20261202-daydream-live"></script>
   <script src="src/cup-builder/cup-rules.js?v=20261202-cup4"></script>
-  <script src="src/ui/custom-cup-builder.js?v=20261202-cup8"></script>
-  <link rel="stylesheet" href="src/ui/custom-cup-builder.css?v=20261202-cup7">
+  <script src="src/ui/custom-cup-builder.js?v=20261202-cup9"></script>
+  <link rel="stylesheet" href="src/ui/custom-cup-builder.css?v=20261202-cup9">
   <script src="src/performance/perf-debug.js"></script>
   <script src="src/iv-optimization.js"></script>
   <script src="src/reliability/battle-reliability.js?v=20261104-planner-v52"></script>
@@ -59,7 +59,7 @@
   <script src="src/team-builder/team-builder-meta.js"></script>
   <script src="src/analysis/shared-matchup-cache.js?v=20261008-v173"></script>
   <script src="src/analysis/simulation-worker-pool.js?v=20261013-v177"></script>
-  <script src="src/team-builder/team-builder-analysis.js?v=20261019-ranking-guard"></script>
+  <script src="src/team-builder/team-builder-analysis.js?v=20261202-cup9"></script>
   <script src="src/team-builder/team-builder-share.js?v=20261001-v74"></script>
   <script src="src/team-builder/team-builder-library.js?v=20261001-v74-v2"></script>
   <script src="src/ui/team-library.js?v=20261001-v76"></script>
@@ -14495,7 +14495,7 @@
   <link rel="stylesheet" href="src/ui/analysis-scenario-presentation.css?v=20260929-v2">
   <link rel="stylesheet" href="src/ui/home-presentation.css?v=20260929-v1">
   <link rel="stylesheet" href="src/ui/site-updates.css?v=20261019-news1">
-  <script src="data/site-updates.js?v=20261202-cup8"></script>
+  <script src="data/site-updates.js?v=20261202-cup9"></script>
   <script defer src="src/ui/site-updates.js?v=20261019-news1"></script>
   <link rel="stylesheet" href="src/ui/usability-refinements.css?v=20260930-v1">
   <link rel="stylesheet" href="src/ui/meta-theme-trial.css?v=20261006-v123">
@@ -15405,6 +15405,14 @@
         </div>
         <div id="teamBuilderCoverage" class="team-coverage is-secondary" aria-labelledby="teamBuilderCoverageTitle">
           <header class="team-coverage-head"><div><h3 id="teamBuilderCoverageTitle">Meta Coverage</h3><p id="teamBuilderCoverageSubtitle">The selected meta field, kept as a focused reference.</p></div><div class="team-coverage-status-legend" role="img" aria-label="Seven result levels: a faded arrow is slight, a medium arrow is clear, a bright arrow is dominant, and a dash is neutral"><span><i class="team-matchup-mark is-dominant" style="--result-mark:#c94229" aria-hidden="true">▼</i>Hard loss</span><span><i class="team-matchup-mark is-clear" style="--result-mark:#e85c3c" aria-hidden="true">▼</i>Loss</span><span><i class="team-matchup-mark is-neutral" style="--result-mark:#9a9690" aria-hidden="true">—</i>Neutral</span><span><i class="team-matchup-mark is-clear" style="--result-mark:#0e7c86" aria-hidden="true">▲</i>Win</span><span><i class="team-matchup-mark is-dominant" style="--result-mark:#075f68" aria-hidden="true">▲</i>Hard win</span></div></header>
+          <div id="teamBuilderCupCoverageSummary" class="team-cup-coverage-summary" hidden>
+            <div class="team-cup-coverage-filters" role="group" aria-label="Filter cup matchups">
+              <button type="button" class="secondary" data-cup-coverage-filter="all" aria-pressed="true">All opponents</button>
+              <button type="button" class="secondary" data-cup-coverage-filter="0" aria-pressed="false"></button>
+              <button type="button" class="secondary" data-cup-coverage-filter="1" aria-pressed="false"></button>
+            </div>
+            <div class="team-cup-coverage-leader"><small>Most matchups won</small><strong id="teamBuilderCupCoverageLeader"></strong><small id="teamBuilderCupCoverageWins"></small></div>
+          </div>
           <div id="teamBuilderCoverageDesktop" class="team-coverage-desktop"></div>
           <div class="team-coverage-mobile"><div class="team-mobile-opponent-nav"><button id="teamBuilderMobilePrev" class="secondary" type="button" aria-label="Previous meta opponent">‹</button><div id="teamBuilderMobileOpponent" class="team-mobile-opponent-current"></div><button id="teamBuilderMobileNext" class="secondary" type="button" aria-label="Next meta opponent">›</button></div><div id="teamBuilderMobileMatchups" class="team-mobile-matchups"></div></div>
         </div>
@@ -18376,6 +18384,18 @@
       customCupBuilder = window.PvPeakCustomCupBuilder.create($("customCupView"), {
         pokemon,
         teamSize: window.PvPeakTeamBuilder?.TEAM_SIZE,
+        loadCurrentMeta: teamBuilderMetaRegistry ? async () => {
+          if (window.location.protocol === "file:") {
+            const rankings = activeSeasonData.rankings || (await window.PvPeakSeasonGeneratedLoader?.load({ retry: true }))?.rankings;
+            const metadata = rankings?.metadata;
+            if (metadata?.seasonId !== activeSeasonData.id || !Array.isArray(metadata.opponentIds)) {
+              throw new Error("Current Great League opponents unavailable");
+            }
+            return metadata.opponentIds;
+          }
+          const definition = await teamBuilderMetaRegistry.load(window.PvPeakTeamBuilderMeta.DEFAULT_PROVIDER_ID);
+          return definition.pokemonIds;
+        } : undefined,
         opponentBuildReason: (entry, eligibility) => {
           if (!entry.fast.length || !entry.charged.length) return "No usable moveset.";
           const evaluation = eligibility.evaluate(entry, { cp: metaStatsForPokemon(entry).cp });
@@ -19654,7 +19674,9 @@
       const coverage = $("teamBuilderCoverage");
       const threatCoverage = $("teamBuilderThreatCoverage");
       $("teamBuilderCoverageTitle").textContent = teamBuilderCup ? "Cup meta coverage" : "Meta Coverage";
+      if (!teamBuilderCup) $("teamBuilderCupCoverageSummary").hidden = true;
       if (!coverage || !threatCoverage || !teamBuilderAnalysisPlan.length) {
+        $("teamBuilderCupCoverageSummary").hidden = true;
         coverage?.classList.remove("is-visible");
         threatCoverage?.classList.remove("is-visible");
         $("teamBuilderInsights")?.classList.remove("is-visible");
@@ -19664,6 +19686,7 @@
       const groups = window.PvPeakTeamBuilderAnalysis.groupResults(teamBuilderAnalysisPlan, teamBuilderAnalysisCache);
       const threatGroups = window.PvPeakTeamBuilderAnalysis.rankThreatGroups(window.PvPeakTeamBuilderAnalysis.groupResults(teamBuilderThreatAnalysisPlan, teamBuilderAnalysisCache));
       const ready = groups.reduce((count, group) => count + group.cells.filter(Boolean).length, 0);
+      if (!ready) $("teamBuilderCupCoverageSummary").hidden = true;
       const threatReady = threatGroups.reduce((count, group) => count + group.cells.filter(Boolean).length, 0);
       coverage.classList.toggle("is-visible", ready > 0);
       threatCoverage.classList.toggle("is-visible", threatReady > 0);
@@ -19684,11 +19707,41 @@
       }
       if (ready) {
         $("teamBuilderCoverageSubtitle").textContent = `${ready} of ${teamBuilderAnalysisPlan.length} ratings ready · ${teamBuilderCup ? "cup opponents" : "selected meta"} · ${teamBuilderState.analysisConfig.shields} shields.`;
-        renderTeamBuilderCoverageDesktop(groups);
-        teamBuilderMobileOpponentIndex = Math.max(0, Math.min(groups.length - 1, teamBuilderMobileOpponentIndex));
-        renderTeamBuilderCoverageMobile(groups);
-        renderTeamBuilderInsights(groups);
+        const insights = window.PvPeakTeamBuilderAnalysis.analyzeCoverage(groups);
+        const visibleGroups = teamBuilderCup ? renderTeamBuilderCupCoverageSummary(groups, insights) : groups;
+        renderTeamBuilderCoverageDesktop(visibleGroups);
+        teamBuilderMobileOpponentIndex = Math.max(0, Math.min(visibleGroups.length - 1, teamBuilderMobileOpponentIndex));
+        renderTeamBuilderCoverageMobile(visibleGroups);
+        renderTeamBuilderInsights(groups, insights);
       }
+    }
+
+    function renderTeamBuilderCupCoverageSummary(groups, insights) {
+      const summary = $("teamBuilderCupCoverageSummary");
+      summary.hidden = !insights.completedOpponents;
+      const { noAnswerCount, oneAnswerCount, leadingWins, leadingSlots } = insights;
+      const counts = { "0": noAnswerCount, "1": oneAnswerCount };
+      const filter = teamBuilderCup.coverageFilter;
+      const active = counts[filter] ? filter : "all";
+      teamBuilderCup.coverageFilter = active;
+      summary.querySelectorAll("[data-cup-coverage-filter]").forEach(button => {
+        const value = button.dataset.cupCoverageFilter;
+        button.disabled = value !== "all" && !counts[value];
+        button.setAttribute("aria-pressed", String(value === active));
+        if (value !== "all") button.textContent = `${value === "0" ? "No winning answer" : "One winning answer"} · ${counts[value]}`;
+        button.onclick = () => {
+          teamBuilderCup.coverageFilter = value;
+          teamBuilderMobileOpponentIndex = 0;
+          renderTeamBuilderCoverage();
+        };
+      });
+      $("teamBuilderCupCoverageLeader").textContent = leadingSlots
+        .map(slot => teamBuilderState.team[slot].name).join(", ") || "No wins yet";
+      $("teamBuilderCupCoverageWins").textContent = `${leadingWins} of ${insights.completedOpponents} opponents analyzed`;
+      const byId = new Map(groups.map(group => [group.opponentId, group]));
+      teamBuilderCup.coverageGroups = active === "all" ? groups : insights.threats
+        .filter(row => row.answerCount === Number(active)).map(row => byId.get(row.opponentId));
+      return teamBuilderCup.coverageGroups;
     }
 
     function teamBuilderCoverageCell(result, slot, opponentId, mobile = false) {
@@ -19863,8 +19916,7 @@
       return `<div class="team-insight-row" style="--insight-color:${color}"><img data-team-insight-sprite="${listName}-${index}" alt=""><div class="team-insight-copy"><strong>${escapeHtml(opponent?.name || summary.opponentId)}</strong><span title="${escapeHtml(detail)}">${escapeHtml(detail)}</span></div><div class="team-insight-metric"><strong>${metric}</strong><small>${escapeHtml(metricLabel)}</small></div></div>`;
     }
 
-    function renderTeamBuilderInsights(groups) {
-      const insights = window.PvPeakTeamBuilderAnalysis.analyzeCoverage(groups);
+    function renderTeamBuilderInsights(groups, insights) {
       const section = $("teamBuilderInsights");
       section.classList.toggle("is-visible", insights.completedOpponents > 0);
       if (!insights.completedOpponents) return;
@@ -20589,7 +20641,7 @@
 
     function moveTeamBuilderMobileOpponent(direction) {
       teamBuilderMobileOpponentIndex += direction;
-      renderTeamBuilderCoverageMobile();
+      renderTeamBuilderCoverageMobile(teamBuilderCup?.coverageGroups);
     }
 
     function moveTeamBuilderThreatMobileOpponent(direction) {
@@ -39014,7 +39066,7 @@
 
     if (typeof navigator !== "undefined" && typeof window !== "undefined" && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js?v=20261202-v225").catch(error => {
+        navigator.serviceWorker.register("./sw.js?v=20261202-v226").catch(error => {
           console.warn("Offline support could not be enabled.", error);
         });
       }, { once: true });

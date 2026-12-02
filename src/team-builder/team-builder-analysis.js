@@ -222,6 +222,12 @@
 
   function analyzeCoverage(groups) {
     const summaries = (groups || []).map(summarizeOpponent).filter(Boolean);
+    const winsBySlot = new Map();
+    for (const summary of summaries) {
+      for (const slot of summary.answerSlots) winsBySlot.set(slot, (winsBySlot.get(slot) || 0) + 1);
+    }
+    const leadingWins = Math.max(0, ...winsBySlot.values());
+    const leadingSlots = [...winsBySlot.keys()].filter(slot => winsBySlot.get(slot) === leadingWins).sort((a, b) => a - b);
     const threats = [...summaries].sort((a, b) =>
       b.severity - a.severity || a.answerCount - b.answerCount || a.averageScore - b.averageScore || a.opponentId.localeCompare(b.opponentId)
     );
@@ -231,6 +237,9 @@
     return Object.freeze({
       completedOpponents: summaries.length,
       noAnswerCount: summaries.filter(summary => summary.answerCount === 0).length,
+      oneAnswerCount: summaries.filter(summary => summary.answerCount === 1).length,
+      leadingWins,
+      leadingSlots: Object.freeze(leadingSlots),
       threats: Object.freeze(threats),
       bestCovered: Object.freeze(bestCovered)
     });

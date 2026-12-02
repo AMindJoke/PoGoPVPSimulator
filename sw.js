@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "pogo-pvp-simulator";
-const CACHE_VERSION = "2026-12-02-v225-cup-meta-bulk";
+const CACHE_VERSION = "2026-12-02-v226-cup-coverage";
 const CACHE_NAME = `${CACHE_PREFIX}-${CACHE_VERSION}`;
 
 const CORE_ASSETS = [
@@ -34,8 +34,8 @@ const CORE_ASSETS = [
   "./data/seasons/season-catalog.js?v=20261202-daydream-live",
   "./src/season/season-context.js?v=20261202-daydream-live",
   "./src/cup-builder/cup-rules.js?v=20261202-cup4",
-  "./src/ui/custom-cup-builder.js?v=20261202-cup8",
-  "./src/ui/custom-cup-builder.css?v=20261202-cup7",
+  "./src/ui/custom-cup-builder.js?v=20261202-cup9",
+  "./src/ui/custom-cup-builder.css?v=20261202-cup9",
   "./data/compendium/mechanics.json",
   "./data/compendium/rulings.json",
   "./data/compendium/glossary.json",
@@ -71,7 +71,7 @@ const CORE_ASSETS = [
   "./src/team-builder/team-builder-meta.js",
   "./src/analysis/shared-matchup-cache.js?v=20261008-v173",
   "./src/analysis/simulation-worker-pool.js?v=20261008-v176",
-  "./src/team-builder/team-builder-analysis.js?v=20261019-ranking-guard",
+  "./src/team-builder/team-builder-analysis.js?v=20261202-cup9",
   "./src/team-builder/team-builder-matrix.css",
   "./src/team-builder/team-builder-presentation.css",
   "./src/meta-mobile.css",
@@ -81,7 +81,7 @@ const CORE_ASSETS = [
   "./src/ui/analysis-scenario-presentation.js",
   "./src/ui/home-presentation.css",
   "./src/ui/site-updates.css?v=20261019-news1",
-  "./data/site-updates.js?v=20261202-cup8",
+  "./data/site-updates.js?v=20261202-cup9",
   "./src/ui/site-updates.js?v=20261019-news1",
   "./src/ui/usability-refinements.css",
   "./src/ui/meta-theme-trial.css?v=20261006-v123",
