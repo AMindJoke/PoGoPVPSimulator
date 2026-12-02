@@ -31,8 +31,8 @@
   <script src="data/seasons/season-catalog.js?v=20261202-daydream-live"></script>
   <script src="src/season/season-context.js?v=20261202-daydream-live"></script>
   <script src="src/cup-builder/cup-rules.js?v=20261202-cup4"></script>
-  <script src="src/ui/custom-cup-builder.js?v=20261202-cup4"></script>
-  <link rel="stylesheet" href="src/ui/custom-cup-builder.css?v=20261202-cup4">
+  <script src="src/ui/custom-cup-builder.js?v=20261202-cup5"></script>
+  <link rel="stylesheet" href="src/ui/custom-cup-builder.css?v=20261202-cup5">
   <script src="src/performance/perf-debug.js"></script>
   <script src="src/iv-optimization.js"></script>
   <script src="src/reliability/battle-reliability.js?v=20261104-planner-v52"></script>
@@ -18388,7 +18388,8 @@
           },
           hasTarget: ({ kind, id }) => kind === "form" ? metadata.has(id) : species.has(id)
         },
-        escapeHtml, displayName, setPokemonImage, searchScore: pokemonSearchScore, normalizeSearch: normalizeSearchText
+        escapeHtml, displayName, setPokemonImage, searchScore: pokemonSearchScore, normalizeSearch: normalizeSearchText,
+        renderTypeIcon: type => compendiumMoveTypeIcon({ type })
       });
     }
 
@@ -38968,7 +38969,7 @@
 
     if (typeof navigator !== "undefined" && typeof window !== "undefined" && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js?v=20261202-v221").catch(error => {
+        navigator.serviceWorker.register("./sw.js?v=20261202-v222").catch(error => {
           console.warn("Offline support could not be enabled.", error);
         });
       }, { once: true });

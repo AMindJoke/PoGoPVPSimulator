@@ -4,14 +4,21 @@
 
   function create(workspace, options) {
     const api = root.PvPeakCupRules;
-    const { pokemon, context, escapeHtml: escape, displayName, setPokemonImage, searchScore, normalizeSearch } = options;
+    const { pokemon, context, escapeHtml: escape, displayName, setPokemonImage, searchScore, normalizeSearch, renderTypeIcon } = options;
     const pageSize = 32;
     const pickerSize = 12;
     const optionsHtml = Object.entries(api.FORMATS).map(([id, format]) =>
       `<option value="${id}">${escape(format.label)}</option>`).join("");
     const typeLabel = type => type[0].toUpperCase() + type.slice(1);
-    const typeFilters = (name, label) => `<fieldset class="cup-type-filter"><legend>${label}</legend>
-      <div>${api.TYPES.map(type => `<label class="cup-option"><input type="checkbox" name="${name}" value="${type}">${typeLabel(type)}</label>`).join("")}</div></fieldset>`;
+    const typeFilters = (name, label, mark) => `<fieldset class="cup-type-filter"><legend>${label}</legend>
+      <div>${api.TYPES.map(type => `<label class="cup-type-option">
+        <input type="checkbox" name="${name}" value="${type}">
+        <span class="cup-type-chip">
+          <span aria-hidden="true">${renderTypeIcon(type)}</span>
+          <span>${typeLabel(type)}</span>
+          <span class="cup-type-mark" aria-hidden="true">${mark}</span>
+        </span>
+      </label>`).join("")}</div></fieldset>`;
     const toggles = [
       ["allowShadow", "Shadow", true], ["allowMega", "Mega / Primal", false],
       ["allowLegendary", "Legendary", true], ["allowMythical", "Mythical", true]
@@ -45,8 +52,8 @@
           <label class="cup-type-mode"><span id="cupTypingModeLabel">Allowed types must match</span>
             <select name="typingMode" aria-labelledby="cupTypingModeLabel"><option value="any">Any selected type</option><option value="all">All selected types</option></select>
           </label>
-          ${typeFilters("allowedTypes", "Allowed types")}
-          ${typeFilters("excludedTypes", "Excluded types")}
+          ${typeFilters("allowedTypes", "Allowed types", "✓")}
+          ${typeFilters("excludedTypes", "Excluded types", "×")}
           <h3>Pokémon exceptions</h3>
           <p>Allow waives the allowed-type check. Bans, excluded types, category toggles and CP still apply.</p>
           <div class="cup-fields">

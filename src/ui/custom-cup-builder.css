@@ -42,10 +42,47 @@ body[data-view="custom-cup"] #customCupView { display: grid; }
 }
 #customCupView input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 #customCupView .cup-category-options,
-#customCupView [data-cup-exceptions],
-#customCupView .cup-type-filter > div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+#customCupView [data-cup-exceptions] { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 #customCupView .cup-type-filter { min-width: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 7px; }
 #customCupView .cup-type-filter legend { padding-inline: 5px; font-weight: 750; }
+#customCupView .cup-type-filter > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(94px, 1fr));
+  gap: 5px;
+}
+#customCupView .cup-type-option { position: relative; display: block; min-width: 0; cursor: pointer; }
+#customCupView .cup-type-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+#customCupView .cup-type-chip {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+#customCupView .cup-type-option .compendium-move-type-icon { width: 20px; height: 20px; }
+#customCupView .cup-type-option .compendium-move-type-icon svg { width: 12px; height: 12px; }
+#customCupView .cup-type-mark { width: 12px; text-align: center; visibility: hidden; font-size: 15px; line-height: 1; }
+#customCupView .cup-type-option input:checked + .cup-type-chip {
+  border-color: var(--cup-selection);
+  background: color-mix(in srgb, var(--cup-selection) 11%, var(--panel));
+}
+#customCupView .cup-type-option input[name="allowedTypes"] + .cup-type-chip { --cup-selection: var(--accent); }
+#customCupView .cup-type-option input[name="excludedTypes"] + .cup-type-chip { --cup-selection: var(--danger); }
+#customCupView .cup-type-option input:checked + .cup-type-chip .cup-type-mark { visibility: visible; }
+#customCupView .cup-type-option input:focus-visible + .cup-type-chip { outline: 2px solid var(--accent); outline-offset: 1px; }
 #customCupView .cup-list { list-style: none; padding: 0; }
 #customCupView .cup-picker-list { max-height: 255px; overflow-y: auto; }
 #customCupView .cup-preview-list { max-height: min(66vh, 680px); overflow-y: auto; }
@@ -108,6 +145,7 @@ body[data-view="custom-cup"] #customCupView { display: grid; }
   #customCupView :is(.cup-panel, .cup-heading) { padding: 12px; }
   #customCupView :is(input:not([type="checkbox"]), select, textarea, .cup-option, button) { min-height: 44px; }
   #customCupView .cup-preview-list { max-height: 55vh; }
+  #customCupView .cup-type-chip { min-height: 44px; }
   #teamBuilderCup button, #teamBuilderOpenCup, #teamBuilderPickerCupFilter:not([hidden]) { min-height: 44px; }
 }
 
