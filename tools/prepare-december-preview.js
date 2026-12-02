@@ -32,6 +32,7 @@ function run(label, script, args) {
 async function main() {
   const args = [
     `--season=${season}`, "--all-pokemon", "--opponents=meta", "--profiles=rank1",
+    "--opponents-remove=bastiodon,deoxys_defense", "--opponents-add=machamp_shadow,clefable,cradily",
     "--ranking-only", "--matchup-cache", "--native-worker", `--matchup-cache-root=${cache}`,
     "--weight-source=data/ranking-inputs/twilight-trails/weights-ranked-core.json", "--weight-mode=prevalence",
     "--candidate-prior-source=data/ranking-inputs/twilight-trails/expert-candidate-prior.json", "--candidate-prior-weight=0.3"

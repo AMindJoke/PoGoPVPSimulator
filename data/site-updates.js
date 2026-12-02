@@ -7,6 +7,16 @@
   // Newest releases first. Keep older entries; Home shows only the latest three.
   return [
     {
+      id: "20261202-daydream-destinations",
+      date: "2026-12-02",
+      category: "Battle & Meta",
+      title: "Daydream Destinations is live",
+      changes: [
+        "Battle now uses the new season's move stats and move pools. Try Abomasnow with Chilling Water or Clefable with Mystical Fire.",
+        "Great League rankings, role rankings and key matchups have been recalculated with the new balance."
+      ]
+    },
+    {
       id: "20261115-wild-area-moves",
       date: "2026-11-15",
       category: "Battle & Meta",

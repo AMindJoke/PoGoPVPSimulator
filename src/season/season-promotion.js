@@ -1,5 +1,5 @@
 (function (root, factory) {
-  const api = factory(root.PvPeakSeasonContext);
+  const api = factory(typeof module === "object" && module.exports ? require("./season-context") : root.PvPeakSeasonContext);
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.PvPeakSeasonPromotion = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function (Season) {
@@ -54,7 +54,8 @@
     if (!preview) return { errors: ["PREVIEW_DESCRIPTOR_MISSING"], warnings, resolvedGameMaster: gameMaster };
     errors.push(...Season.validatePreview(preview, gameMaster, {
       requireGenerated: options.requireGenerated === true,
-      requireConfirmed: options.requireConfirmed !== false
+      requireConfirmed: options.requireConfirmed !== false,
+      additionalPokemon: options.additionalPokemon
     }));
     if (Array.isArray(preview.pendingValues) && preview.pendingValues.length) errors.push("PREVIEW_VALUES_PENDING");
     const resolvedGameMaster = resolvePreviewGameMaster(gameMaster, preview);

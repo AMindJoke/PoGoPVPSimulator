@@ -9,10 +9,11 @@ const G = require("./build-great-league-meta-database");
 const { MATCHUP_SCORE_VERSION } = require("../src/analysis/matchup-inspector");
 
 const root = path.resolve(__dirname, "..");
-const season = "twilight-trails";
+const season = "december-2026";
+const seasonGlobal = "DECEMBER_2026";
 const seasonRoot = path.join(root, "data", "seasons", season);
 const currentRoot = path.join(root, "data");
-const inputRoot = `data/ranking-inputs/${season}`;
+const inputRoot = "data/ranking-inputs/twilight-trails";
 const rankingName = "great-league-rankings";
 const detailsName = "great-league-ranking-details";
 const seedPath = path.join(currentRoot, "great-league-meta.json");
@@ -77,9 +78,9 @@ function verifyPublished(sourceData) {
   verifyBundle(ranking, details, seed, sourceData);
   const defaults = JSON.parse(JSON.stringify(sourceData.standardMovesets));
   same(read(path.join(seasonRoot, "default-movesets.json")), defaults, "Season default movesets differ");
-  same(readScript(path.join(seasonRoot, "default-movesets.js"), "TWILIGHT_TRAILS_DEFAULT_MOVESETS"),
+  same(readScript(path.join(seasonRoot, "default-movesets.js"), `${seasonGlobal}_DEFAULT_MOVESETS`),
     defaults, "Season default moveset script differs");
-  for (const [base, prefix] of [[currentRoot, "GREAT_LEAGUE"], [seasonRoot, "TWILIGHT_TRAILS"]]) {
+  for (const [base, prefix] of [[currentRoot, "GREAT_LEAGUE"], [seasonRoot, seasonGlobal]]) {
     same(read(path.join(base, `${rankingName}.json`)), ranking, `${base}: ranking differs`);
     same(read(path.join(base, `${detailsName}.json`)), details, `${base}: details differ`);
     same(readScript(path.join(base, `${rankingName}.js`), `${prefix}_RANKINGS`), ranking,
@@ -147,7 +148,7 @@ function nextOfflineCache() {
   const loaderPath = path.join(root, "data", "seasons", "season-generated-loader.js");
   const loader = fs.readFileSync(loaderPath, "utf8").replace(/const currentAssetVersion = "[^"]+";/, `const currentAssetVersion = "${next}-rankings";`);
   const rankingVersion = `great-league-${season}-confirmed-${G.MATRIX_VERSION.replace("battle-planner-", "")}-score-v5-${nextNumber}`;
-  const descriptors = ["season-catalog.js", "next-season.js"].map(name => {
+  const descriptors = ["season-catalog.js", "december-2026-balance.js"].map(name => {
     const file = path.join(root, "data", "seasons", name);
     return { file, content: fs.readFileSync(file, "utf8").replace(/rankingVersion: "[^"]+"/, `rankingVersion: "${rankingVersion}"`) };
   });
@@ -205,11 +206,11 @@ function main() {
     fs.copyFileSync(path.join(seasonRoot, `default-movesets.${extension}`),
       path.join(backup, `season-default-movesets.${extension}`));
   }
-  writeAsset(seasonRoot, "default-movesets", sourceData.standardMovesets, "TWILIGHT_TRAILS_DEFAULT_MOVESETS");
+  writeAsset(seasonRoot, "default-movesets", sourceData.standardMovesets, `${seasonGlobal}_DEFAULT_MOVESETS`);
   writeAsset(currentRoot, rankingName, prepared.ranking, "GREAT_LEAGUE_RANKINGS");
   writeAsset(currentRoot, detailsName, prepared.details, "GREAT_LEAGUE_RANKING_DETAILS");
-  writeAsset(seasonRoot, rankingName, prepared.ranking, "TWILIGHT_TRAILS_RANKINGS");
-  writeAsset(seasonRoot, detailsName, prepared.details, "TWILIGHT_TRAILS_RANKING_DETAILS");
+  writeAsset(seasonRoot, rankingName, prepared.ranking, `${seasonGlobal}_RANKINGS`);
+  writeAsset(seasonRoot, detailsName, prepared.details, `${seasonGlobal}_RANKING_DETAILS`);
   fs.writeFileSync(offlineCache.workerPath, offlineCache.worker);
   fs.writeFileSync(offlineCache.htmlPath, offlineCache.html);
   fs.writeFileSync(offlineCache.loaderPath, offlineCache.loader);

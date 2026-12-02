@@ -18,7 +18,7 @@ const draft = browser.BATTLE_NEXT_SEASON;
 assert.equal(draft.id, "twilight-trails");
 assert.equal(draft.enabled, false, "The promoted season must not be offered as a preview.");
 assert.match(draft.rankingVersion, /^great-league-twilight-trails-confirmed-v\d+-score-v\d+-\d+$/);
-assert.equal(draft.rankingVersion, browser.BATTLE_SEASON_CATALOG.current.rankingVersion);
+assert.notEqual(draft.id, browser.BATTLE_SEASON_CATALOG.current.id);
 assert.equal(draft.pendingValues.length, 0);
 assert.deepEqual(Season.validateCatalog(browser.BATTLE_SEASON_CATALOG, gm), []);
 

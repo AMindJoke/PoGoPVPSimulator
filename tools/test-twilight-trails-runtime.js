@@ -16,30 +16,29 @@ for (const relative of [
   "battle-data.js",
   "cramorant-data.js",
   "data/content-update-20261104.js",
-  "default-movesets.js",
-  "data/great-league-rankings.js",
-  "data/great-league-ranking-details.js",
+  "data/seasons/twilight-trails/great-league-rankings.js",
+  "data/seasons/twilight-trails/great-league-ranking-details.js",
   "data/seasons/twilight-trails/default-movesets.js",
-  "data/seasons/next-season.js",
-  "data/seasons/season-catalog.js"
+  "data/seasons/next-season.js"
 ]) {
   vm.runInContext(fs.readFileSync(path.join(root, relative), "utf8"), browser, { filename: relative });
 }
 
+const catalog = { schemaVersion: 1, current: browser.BATTLE_NEXT_SEASON, next: null };
 const currentBodySlam = browser.BATTLE_GAMEMASTER.moves.find(move => move.moveId === "BODY_SLAM");
 const context = Season.create({
-  catalog: browser.BATTLE_SEASON_CATALOG,
+  catalog: catalog,
   gameMaster: browser.BATTLE_GAMEMASTER,
-  defaultMovesets: browser.BATTLE_DEFAULT_MOVESETS,
-  rankings: browser.GREAT_LEAGUE_RANKINGS,
-  rankingDetails: browser.GREAT_LEAGUE_RANKING_DETAILS,
+  defaultMovesets: browser.TWILIGHT_TRAILS_DEFAULT_MOVESETS,
+  rankings: browser.TWILIGHT_TRAILS_RANKINGS,
+  rankingDetails: browser.TWILIGHT_TRAILS_RANKING_DETAILS,
   location: { search: "?season=twilight-trails" }
 });
 
 assert.equal(context.previewAvailable, false);
 assert.equal(context.activeSeasonData.id, "twilight-trails");
 assert.equal(context.activeSeasonData.status, "current");
-assert.equal(context.activeSeasonData.rankings.entries.length, browser.GREAT_LEAGUE_RANKINGS.entries.length);
+assert.equal(context.activeSeasonData.rankings.entries.length, browser.TWILIGHT_TRAILS_RANKINGS.entries.length);
 assert.equal(Object.keys(context.activeSeasonData.rankingDetails.entries).length, context.activeSeasonData.rankings.entries.length);
 assert.equal(context.activeSeasonData.rankings.metadata.seasonId, "twilight-trails");
 assert.equal(context.activeSeasonData.rankings.metadata.dataVersion, "twilight-trails-confirmed-1");
@@ -60,9 +59,6 @@ assert.equal(ranking.metadata.fullCandidateCount, ranking.entries.length);
 assert.equal(ranking.metadata.offset, 0);
 assert.equal(ranking.metadata.limit, null);
 assert.equal(opponentCount, 43);
-const metaSeed = JSON.parse(fs.readFileSync(path.join(root, "data/great-league-meta.json"), "utf8"));
-assert.equal(metaSeed.pokemon.length, opponentCount);
-for (const id of ["clodsire", "corviknight", "thievul"]) assert.ok(metaSeed.pokemon.includes(id));
 assert.equal(new Set(ranking.entries.map(entry => entry.id)).size, ranking.entries.length);
 for (const entry of ranking.entries) {
   assert.equal(entry.matchups, opponentCount * shieldScenarioCount);
@@ -97,8 +93,8 @@ assert.equal(JSON.stringify(context.activeSeasonData.defaultMovesets.florges), J
 }));
 assert.equal(currentBodySlam.energy, 40, "Confirmed move values must be canonical.");
 for (const requested of ["", "?season=current-2026-06-28", "?season=twilight-trails", "?season=unknown"]) {
-  const resolved = Season.create({ catalog: browser.BATTLE_SEASON_CATALOG, gameMaster: browser.BATTLE_GAMEMASTER,
-    rankings: browser.GREAT_LEAGUE_RANKINGS, rankingDetails: browser.GREAT_LEAGUE_RANKING_DETAILS,
+  const resolved = Season.create({ catalog: catalog, gameMaster: browser.BATTLE_GAMEMASTER,
+    rankings: browser.TWILIGHT_TRAILS_RANKINGS, rankingDetails: browser.TWILIGHT_TRAILS_RANKING_DETAILS,
     location: { search: requested }, storage: { getItem: () => "current-2026-06-28" } });
   assert.equal(resolved.activeSeasonData.id, "twilight-trails");
   assert.equal(resolved.activeSeasonData.status, "current");

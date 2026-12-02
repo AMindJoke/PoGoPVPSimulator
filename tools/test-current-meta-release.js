@@ -11,7 +11,7 @@ const read = name => JSON.parse(fs.readFileSync(path.join(root, name), "utf8"));
 const ranking = read("data/great-league-rankings.json");
 const details = read("data/great-league-ranking-details.json");
 const seed = read("data/great-league-meta.json");
-const sourceData = G.generationData("twilight-trails");
+const sourceData = G.generationData(ranking.metadata.seasonId);
 const first = ranking.entries[0].id;
 
 verifyPublished(sourceData);

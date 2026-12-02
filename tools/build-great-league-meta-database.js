@@ -1731,6 +1731,7 @@ function main() {
     pokemonCount: pool.length,
     opponentPool: opponentPoolMode,
     opponentPokemonCount: opponentPool.length,
+    ...(opponentPoolMode === "meta" && { opponentIds: opponentPool.map(pokemon => pokemon.id) }),
     selfMatchupsSkipped,
     candidatePriorSource: candidatePriorSourcePath || null,
     candidatePriorWeight: candidatePriorWeight || null,

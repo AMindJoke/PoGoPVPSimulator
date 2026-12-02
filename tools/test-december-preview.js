@@ -42,48 +42,24 @@ async function bootstrap(search, stored) {
     validation: { additionalPokemon: browser.BATTLE_MEGA_OVERLAY.pokemon }
   });
   assert.equal(season.errors.length, 0);
-  assert.equal(season.previewAvailable, true);
-  assert.notEqual(season.current.id, season.next.id);
+  assert.equal(season.previewAvailable, false);
+  assert.equal(season.activeSeasonData.id, "december-2026");
+  assert.equal(season.activeSeasonData.status, "current");
   const controls = { seasonBanner: { hidden: true }, seasonBannerAction: {}, seasonBannerText: {} };
   Object.assign(browser, { seasonContext: season, activeSeasonData: season.activeSeasonData, $: id => controls[id] });
   const start = html.indexOf("    function initSeasonControls()");
   const end = html.indexOf("    function init()", start);
   vm.runInContext(html.slice(start, end) + "\ninitSeasonControls();", context);
-  assert.equal(controls.seasonBanner.hidden, false);
-  controls.seasonBannerAction.onclick();
-  const target = new URL(browser.location.assigned);
-  assert.equal(target.hash, "#keep-team");
-  assert.equal(target.searchParams.get("view"), new URL(browser.location.href).searchParams.get("view"));
-  const preview = season.activeSeasonData.status === "preview";
-  assert.equal(controls.seasonBannerAction.textContent, preview ? "Return to Current Season" : "Preview Next Season");
-  assert.equal(target.searchParams.get("season"), preview ? null : "december-2026");
-  assert.equal(browser.savedSeason, preview ? "twilight-trails" : "december-2026");
-  return { browser, season };
+  assert.equal(controls.seasonBanner.hidden, true);
 }
 
 async function main() {
-  for (const [search, stored, expected] of [
-    ["?view=home", "", "current"],
-    ["?view=simulator&season=december-2026", "", "preview"],
-    ["?view=team-builder", "december-2026", "preview"],
-    ["?view=meta&season=twilight-trails", "december-2026", "current"]
-  ]) {
-    const { browser, season } = await bootstrap(search, stored);
-    const data = season.activeSeasonData;
-    assert.equal(data.status, expected);
-    assert.equal(data.gameMaster.moves.find(m => m.moveId === "ROCK_THROW").energyGain, expected === "preview" ? 4 : 5);
-    assert.equal(data.gameMaster.moves.find(m => m.moveId === "SYNCHRONOISE").energy, expected === "preview" ? 40 : 50);
-    assert.equal(data.gameMaster.pokemon.find(p => p.speciesId === "electabuzz_shadow").fastMoves.includes("KARATE_CHOP"), expected === "preview");
-    if (expected === "preview") {
-      assert.equal(data.rankings.metadata.seasonId, "december-2026");
-      assert.equal(data.rankings, browser.DECEMBER_2026_RANKINGS);
-      assert.equal(data.rankingDetails, browser.DECEMBER_2026_RANKING_DETAILS);
-      assert.equal(data.defaultMovesets, browser.DECEMBER_2026_DEFAULT_MOVESETS);
-      const overlay = Season.applyPokemonMoveOverrides(browser.BATTLE_MEGA_OVERLAY, season.next.pokemonMoveOverrides);
-      assert(overlay.pokemon.find(p => p.speciesId === "clefable_mega").chargedMoves.includes("MYSTICAL_FIRE"));
-      assert(overlay.pokemon.find(p => p.speciesId === "starmie_mega").chargedMoves.includes("TRIPLE_AXEL"));
-    } else assert.equal(data.rankings, browser.GREAT_LEAGUE_RANKINGS);
-  }
+  for (const [search, stored] of [
+    ["?view=home", ""],
+    ["?view=simulator&season=december-2026", ""],
+    ["?view=team-builder", "december-2026"],
+    ["?view=meta&season=twilight-trails", "december-2026"]
+  ]) await bootstrap(search, stored);
 
   const data = G.generationData("december-2026");
   const currentDefaults = JSON.parse(read("data/seasons/twilight-trails/default-movesets.json"));
@@ -92,6 +68,8 @@ async function main() {
       `${id}: an unchanged moveset must inherit the published current-season default`);
   }
   const ranking = JSON.parse(read("data/seasons/december-2026/great-league-rankings.json"));
+  assert.deepEqual(ranking.metadata.opponentIds, JSON.parse(read("data/great-league-meta.json")).pokemon);
+  assert.equal(ranking.metadata.opponentPokemonCount, 44);
   const defaults = JSON.parse(read("data/seasons/december-2026/default-movesets.json"));
   for (const [id, fast, charged] of [
     ["clefable", "FAIRY_WIND", ["MOONBLAST", "MYSTICAL_FIRE"]],
@@ -139,7 +117,7 @@ async function main() {
       assert.equal(result.score, row.score, `${entry.id}/${row.id}: saved score differs from canonical replay`);
     }
   }
-  console.log(`December preview passed: URL/storage switching, buttons, Mega move pools, ${ranking.entries.length} entries, ${count} canonical replays.`);
+  console.log(`Daydream Destinations passed: URL/storage fallback, hidden preview banner, ${ranking.entries.length} entries, ${count} canonical replays.`);
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });

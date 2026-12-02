@@ -18,18 +18,18 @@
   <link rel="stylesheet" href="src/training/fast-count-trainer.css?v=20261001-v76">
   <link rel="stylesheet" href="src/battle/mega-presentation.css?v=20261014-mega8">
   <link rel="stylesheet" href="src/team-builder/team-builder-matrix.css?v=20260916-v7">
-  <script src="battle-data.js"></script>
-  <script src="data/mega-overlay-20261013.js?v=20261115-mega-preview"></script>
+  <script src="battle-data.js?v=20261202-daydream-live"></script>
+  <script src="data/mega-overlay-20261013.js?v=20261202-daydream-live"></script>
+  <script src="cramorant-data.js"></script>
   <script src="data/content-update-20261104.js?v=20261104-content1"></script>
   <script src="src/battle/mega-rules.js?v=20261115-mega-preview"></script>
   <script src="src/battle/announced-moves.js?v=20261115-moves"></script>
-  <script src="cramorant-data.js"></script>
-  <script src="default-movesets.js?v=20261020-houndoom-variants1"></script>
+  <script src="default-movesets.js?v=20261202-daydream-live"></script>
   <script src="data/seasons/next-season.js?v=20260916-meta-v1"></script>
-  <script src="data/seasons/december-2026-balance.js?v=20261121-preview7"></script>
-  <script src="data/seasons/season-generated-loader.js?v=20261121-season-preview6"></script>
-  <script src="data/seasons/season-catalog.js?v=20261121-preview1"></script>
-  <script src="src/season/season-context.js?v=20261121-preview1"></script>
+  <script src="data/seasons/december-2026-balance.js?v=20261202-daydream-live"></script>
+  <script src="data/seasons/season-generated-loader.js?v=20261202-daydream-live"></script>
+  <script src="data/seasons/season-catalog.js?v=20261202-daydream-live"></script>
+  <script src="src/season/season-context.js?v=20261202-daydream-live"></script>
   <script src="src/performance/perf-debug.js"></script>
   <script src="src/iv-optimization.js"></script>
   <script src="src/reliability/battle-reliability.js?v=20261104-planner-v52"></script>
@@ -14492,7 +14492,7 @@
   <link rel="stylesheet" href="src/ui/analysis-scenario-presentation.css?v=20260929-v2">
   <link rel="stylesheet" href="src/ui/home-presentation.css?v=20260929-v1">
   <link rel="stylesheet" href="src/ui/site-updates.css?v=20261019-news1">
-  <script src="data/site-updates.js?v=20261115-news"></script>
+  <script src="data/site-updates.js?v=20261202-daydream-live"></script>
   <script defer src="src/ui/site-updates.js?v=20261019-news1"></script>
   <link rel="stylesheet" href="src/ui/usability-refinements.css?v=20260930-v1">
   <link rel="stylesheet" href="src/ui/meta-theme-trial.css?v=20261006-v123">
@@ -15662,9 +15662,9 @@
     const gm = activeSeasonData.gameMaster;
     const megaRules = window.PvPeakMegaRules;
     const megaOverlaySource = window.BATTLE_MEGA_OVERLAY || { pokemon: [], moves: [] };
-    const megaOverlay = activeSeasonData.status === "preview"
-      ? window.PvPeakSeasonContext.applyPokemonMoveOverrides(megaOverlaySource, seasonContext.next.pokemonMoveOverrides)
-      : megaOverlaySource;
+    const seasonPokemonMoveOverrides = activeSeasonData.status === "preview"
+      ? seasonContext.next.pokemonMoveOverrides : seasonContext?.current?.pokemonMoveOverrides;
+    const megaOverlay = window.PvPeakSeasonContext?.applyPokemonMoveOverrides(megaOverlaySource, seasonPokemonMoveOverrides) || megaOverlaySource;
     function battleFormat() { return megaRules.format($("battleFormat")?.value || "standard"); }
     function battleCpCap() { return battleFormat().cpCap; }
     const ivOptimization = window.PvPeakIvOptimization;
@@ -38810,7 +38810,7 @@
 
     if (typeof navigator !== "undefined" && typeof window !== "undefined" && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js?v=20261121-v213").catch(error => {
+        navigator.serviceWorker.register("./sw.js?v=20261202-v218").catch(error => {
           console.warn("Offline support could not be enabled.", error);
         });
       }, { once: true });

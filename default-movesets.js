@@ -56,7 +56,13 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ],
     "metaOverride": true,
     "alternatives": [
-      { "fast": "MUD_SHOT", "charged": ["AQUA_TAIL", "MUD_BOMB"] }
+      {
+        "fast": "MUD_SHOT",
+        "charged": [
+          "AQUA_TAIL",
+          "MUD_BOMB"
+        ]
+      }
     ]
   },
   "quagsire": {
@@ -67,7 +73,13 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ],
     "metaOverride": true,
     "alternatives": [
-      { "fast": "MUD_SHOT", "charged": ["AQUA_TAIL", "MUD_BOMB"] }
+      {
+        "fast": "MUD_SHOT",
+        "charged": [
+          "AQUA_TAIL",
+          "MUD_BOMB"
+        ]
+      }
     ]
   },
   "jellicent": {
@@ -88,14 +100,14 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "EMBER",
     "charged": [
       "WEATHER_BALL_FIRE",
-      "ENERGY_BALL"
+      "HEAT_WAVE"
     ]
   },
   "ninetales_shadow": {
     "fast": "EMBER",
     "charged": [
       "WEATHER_BALL_FIRE",
-      "ENERGY_BALL"
+      "HEAT_WAVE"
     ]
   },
   "forretress_shadow": {
@@ -186,7 +198,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "SUCKER_PUNCH",
     "charged": [
       "SWIFT",
-      "TRAILBLAZE"
+      "DIG"
     ]
   },
   "kingdra_shadow": {
@@ -256,7 +268,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "TAKE_DOWN",
     "charged": [
       "BODY_SLAM",
-      "TRAILBLAZE"
+      "DIG"
     ]
   },
   "sliggoo": {
@@ -337,7 +349,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "cradily": {
-    "fast": "INFESTATION",
+    "fast": "ACID",
     "charged": [
       "ROCK_TOMB",
       "GRASS_KNOT"
@@ -365,10 +377,10 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "clefable": {
-    "fast": "CHARGE_BEAM",
+    "fast": "FAIRY_WIND",
     "charged": [
       "MOONBLAST",
-      "METEOR_MASH"
+      "MYSTICAL_FIRE"
     ]
   },
   "mantine": {
@@ -561,7 +573,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "morpeko_full_belly": {
-    "fast": "CHARGE_BEAM",
+    "fast": "THUNDER_SHOCK",
     "charged": [
       "AURA_WHEEL_ELECTRIC",
       "PSYCHIC_FANGS"
@@ -675,7 +687,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "crustle": {
     "fast": "FURY_CUTTER",
     "charged": [
-      "X_SCISSOR",
+      "ROCK_SLIDE",
       "ROCK_WRECKER"
     ]
   },
@@ -745,7 +757,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "crustle_shadow": {
     "fast": "FURY_CUTTER",
     "charged": [
-      "X_SCISSOR",
+      "ROCK_SLIDE",
       "ROCK_WRECKER"
     ]
   },
@@ -759,7 +771,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "primeape_shadow": {
     "fast": "KARATE_CHOP",
     "charged": [
-      "RAGE_FIST",
+      "CROSS_CHOP",
       "ICE_PUNCH"
     ]
   },
@@ -924,7 +936,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "cradily_b": {
-    "fast": "INFESTATION",
+    "fast": "ACID",
     "charged": [
       "ROCK_TOMB",
       "GRASS_KNOT"
@@ -1029,7 +1041,13 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ],
     "metaOverride": true,
     "alternatives": [
-      { "fast": "LOW_KICK", "charged": ["SHADOW_BALL", "ICE_PUNCH"] }
+      {
+        "fast": "LOW_KICK",
+        "charged": [
+          "SHADOW_BALL",
+          "ICE_PUNCH"
+        ]
+      }
     ]
   },
   "ledian": {
@@ -1070,7 +1088,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "dudunsparce": {
     "fast": "ROLLOUT",
     "charged": [
-      "BODY_SLAM",
+      "ROCK_SLIDE",
       "DRILL_RUN"
     ]
   },
@@ -1096,10 +1114,10 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "pidgeot": {
-    "fast": "GUST",
+    "fast": "WING_ATTACK",
     "charged": [
-      "AIR_CUTTER",
-      "BRAVE_BIRD"
+      "BRAVE_BIRD",
+      "FEATHER_DANCE"
     ]
   },
   "dubwool": {
@@ -1152,7 +1170,13 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ],
     "metaOverride": true,
     "alternatives": [
-      { "fast": "LOW_KICK", "charged": ["SHADOW_BALL", "ICE_PUNCH"] }
+      {
+        "fast": "LOW_KICK",
+        "charged": [
+          "SHADOW_BALL",
+          "ICE_PUNCH"
+        ]
+      }
     ]
   },
   "charjabug_shadow": {
@@ -1277,7 +1301,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "articuno": {
     "fast": "POWDER_SNOW",
     "charged": [
-      "ICY_WIND",
+      "TRIPLE_AXEL",
       "HURRICANE"
     ]
   },
@@ -1291,7 +1315,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "primeape": {
     "fast": "KARATE_CHOP",
     "charged": [
-      "RAGE_FIST",
+      "CROSS_CHOP",
       "ICE_PUNCH"
     ]
   },
@@ -1319,7 +1343,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "cradily_shadow": {
     "fast": "INFESTATION",
     "charged": [
-      "ROCK_TOMB",
+      "ROCK_SLIDE",
       "GRASS_KNOT"
     ]
   },
@@ -1327,7 +1351,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "KARATE_CHOP",
     "charged": [
       "CLOSE_COMBAT",
-      "IRON_HEAD"
+      "ROCK_SLIDE"
     ]
   },
   "cetitan": {
@@ -1432,7 +1456,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "TAKE_DOWN",
     "charged": [
       "BODY_SLAM",
-      "TRAILBLAZE"
+      "DIG"
     ]
   },
   "vespiquen": {
@@ -1550,7 +1574,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "drampa": {
     "fast": "DRAGON_BREATH",
     "charged": [
-      "SWIFT",
+      "HEAT_WAVE",
       "DRAGON_PULSE"
     ]
   },
@@ -1585,7 +1609,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "lunatone": {
     "fast": "PSYWAVE",
     "charged": [
-      "WEATHER_BALL_ICE",
+      "ROCK_SLIDE",
       "MOONBLAST"
     ]
   },
@@ -1627,8 +1651,8 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "starmie": {
     "fast": "PSYWAVE",
     "charged": [
-      "AQUA_JET",
-      "POWER_GEM"
+      "SURF",
+      "TRIPLE_AXEL"
     ]
   },
   "amaura_shadow": {
@@ -1704,7 +1728,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "hippopotas": {
     "fast": "SAND_ATTACK",
     "charged": [
-      "ROCK_TOMB",
+      "DIG",
       "BODY_SLAM"
     ]
   },
@@ -1800,7 +1824,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "wartortle": {
-    "fast": "BITE",
+    "fast": "WATERFALL",
     "charged": [
       "AQUA_JET",
       "ICE_BEAM"
@@ -1828,7 +1852,13 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ],
     "metaOverride": true,
     "alternatives": [
-      { "fast": "ACID", "charged": ["LEAF_BLADE", "SLUDGE_BOMB"] }
+      {
+        "fast": "ACID",
+        "charged": [
+          "LEAF_BLADE",
+          "SLUDGE_BOMB"
+        ]
+      }
     ]
   },
   "hypno_shadow": {
@@ -1870,7 +1900,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "SHADOW_CLAW",
     "charged": [
       "SHADOW_BALL",
-      "ROCK_TOMB"
+      "BRUTAL_SWING"
     ]
   },
   "kingambit": {
@@ -1883,7 +1913,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "magcargo": {
     "fast": "EMBER",
     "charged": [
-      "ROCK_TOMB",
+      "HEAT_WAVE",
       "OVERHEAT"
     ]
   },
@@ -1933,7 +1963,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "SUCKER_PUNCH",
     "charged": [
       "ROCK_TOMB",
-      "ICY_WIND"
+      "DIG"
     ]
   },
   "ampharos_shadow": {
@@ -1981,7 +2011,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "pidgeot_shadow": {
     "fast": "GUST",
     "charged": [
-      "AIR_CUTTER",
+      "HEAT_WAVE",
       "BRAVE_BIRD"
     ]
   },
@@ -2016,7 +2046,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "regirock": {
     "fast": "LOCK_ON",
     "charged": [
-      "STONE_EDGE",
+      "METEOR_BEAM",
       "FOCUS_BLAST"
     ]
   },
@@ -2031,7 +2061,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "PSYWAVE",
     "charged": [
       "AQUA_JET",
-      "POWER_GEM"
+      "TRIPLE_AXEL"
     ]
   },
   "wailmer": {
@@ -2052,7 +2082,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "ASTONISH",
     "charged": [
       "SHADOW_BALL",
-      "SAND_TOMB"
+      "CHILLING_WATER"
     ]
   },
   "snorlax": {
@@ -2070,7 +2100,13 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ],
     "metaOverride": true,
     "alternatives": [
-      { "fast": "ACID", "charged": ["LEAF_BLADE", "SLUDGE_BOMB"] }
+      {
+        "fast": "ACID",
+        "charged": [
+          "LEAF_BLADE",
+          "SLUDGE_BOMB"
+        ]
+      }
     ]
   },
   "mawile_shadow": {
@@ -2328,12 +2364,12 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "hippopotas_shadow": {
     "fast": "SAND_ATTACK",
     "charged": [
-      "ROCK_TOMB",
+      "DIG",
       "BODY_SLAM"
     ]
   },
   "pawmot": {
-    "fast": "CHARGE_BEAM",
+    "fast": "LOW_KICK",
     "charged": [
       "BRICK_BREAK",
       "WILD_CHARGE"
@@ -2347,7 +2383,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "avalugg": {
-    "fast": "ICE_FANG",
+    "fast": "BITE",
     "charged": [
       "AVALANCHE",
       "BODY_SLAM"
@@ -2426,7 +2462,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "lairon": {
     "fast": "METAL_SOUND",
     "charged": [
-      "ROCK_TOMB",
+      "ROCK_SLIDE",
       "BODY_SLAM"
     ]
   },
@@ -2502,7 +2538,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "nidorina": {
     "fast": "POISON_STING",
     "charged": [
-      "POISON_FANG",
+      "DIG",
       "THUNDERBOLT"
     ]
   },
@@ -2551,7 +2587,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "garganacl": {
     "fast": "MUD_SHOT",
     "charged": [
-      "ROCK_TOMB",
+      "DYNAMIC_PUNCH",
       "ROCK_BLAST"
     ]
   },
@@ -2559,7 +2595,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "VOLT_SWITCH",
     "charged": [
       "WILD_CHARGE",
-      "MIRROR_SHOT"
+      "MAGNET_BOMB"
     ]
   },
   "quaquaval": {
@@ -2570,7 +2606,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "dachsbun": {
-    "fast": "CHARM",
+    "fast": "BITE",
     "charged": [
       "BODY_SLAM",
       "PLAY_ROUGH"
@@ -2580,7 +2616,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "MUD_SHOT",
     "charged": [
       "DRILL_RUN",
-      "IRON_HEAD"
+      "ROCK_SLIDE"
     ]
   },
   "latios_shadow": {
@@ -2654,7 +2690,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "wartortle_shadow": {
-    "fast": "BITE",
+    "fast": "WATERFALL",
     "charged": [
       "AQUA_JET",
       "ICE_BEAM"
@@ -2825,7 +2861,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "VOLT_SWITCH",
     "charged": [
       "WILD_CHARGE",
-      "MIRROR_SHOT"
+      "MAGNET_BOMB"
     ]
   },
   "aron": {
@@ -2894,7 +2930,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "lairon_shadow": {
     "fast": "METAL_SOUND",
     "charged": [
-      "ROCK_TOMB",
+      "ROCK_SLIDE",
       "BODY_SLAM"
     ]
   },
@@ -3090,7 +3126,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "MUD_SHOT",
     "charged": [
       "DRILL_RUN",
-      "IRON_HEAD"
+      "ROCK_SLIDE"
     ]
   },
   "magnemite_shadow": {
@@ -3201,7 +3237,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "litleo": {
     "fast": "INCINERATE",
     "charged": [
-      "FLAME_CHARGE",
+      "SWIFT",
       "CRUNCH"
     ]
   },
@@ -3404,7 +3440,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "slowbro_galarian": {
     "fast": "CONFUSION",
     "charged": [
-      "DRAIN_PUNCH",
+      "BRUTAL_SWING",
       "SLUDGE_BOMB"
     ]
   },
@@ -3542,7 +3578,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "aipom_shadow": {
-    "fast": "ASTONISH",
+    "fast": "SCRATCH",
     "charged": [
       "SWIFT",
       "AERIAL_ACE"
@@ -3551,7 +3587,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "armaldo_shadow": {
     "fast": "FURY_CUTTER",
     "charged": [
-      "ROCK_BLAST",
+      "ROCK_SLIDE",
       "LIQUIDATION"
     ]
   },
@@ -3598,10 +3634,10 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "drilbur_shadow": {
-    "fast": "MUD_SLAP",
+    "fast": "SCRATCH",
     "charged": [
       "DRILL_RUN",
-      "ROCK_TOMB"
+      "DIG"
     ]
   },
   "passimian": {
@@ -3650,7 +3686,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "WING_ATTACK",
     "charged": [
       "BRAVE_BIRD",
-      "FLY"
+      "HEAT_WAVE"
     ]
   },
   "venomoth": {
@@ -3748,7 +3784,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "VOLT_SWITCH",
     "charged": [
       "WILD_CHARGE",
-      "ROCK_BLAST"
+      "ROCK_SLIDE"
     ]
   },
   "raticate_alolan_shadow": {
@@ -3759,7 +3795,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "aipom": {
-    "fast": "ASTONISH",
+    "fast": "SCRATCH",
     "charged": [
       "SWIFT",
       "AERIAL_ACE"
@@ -3769,7 +3805,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "LOW_KICK",
     "charged": [
       "PSYCHO_BOOST",
-      "THUNDERBOLT"
+      "ROCK_SLIDE"
     ]
   },
   "grimer_alolan_shadow": {
@@ -3782,7 +3818,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "regirock_shadow": {
     "fast": "LOCK_ON",
     "charged": [
-      "STONE_EDGE",
+      "METEOR_BEAM",
       "FOCUS_BLAST"
     ]
   },
@@ -3822,7 +3858,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "arcanine_shadow": {
-    "fast": "FIRE_FANG",
+    "fast": "BITE",
     "charged": [
       "WILD_CHARGE",
       "BULLDOZE"
@@ -3941,10 +3977,10 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "drilbur": {
-    "fast": "MUD_SLAP",
+    "fast": "SCRATCH",
     "charged": [
       "DRILL_RUN",
-      "ROCK_TOMB"
+      "DIG"
     ]
   },
   "growlithe_shadow": {
@@ -3969,7 +4005,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "arcanine": {
-    "fast": "FIRE_FANG",
+    "fast": "BITE",
     "charged": [
       "WILD_CHARGE",
       "BULLDOZE"
@@ -3986,7 +4022,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "VOLT_SWITCH",
     "charged": [
       "STONE_EDGE",
-      "ROCK_BLAST"
+      "EARTH_POWER"
     ]
   },
   "kilowattrel": {
@@ -4055,7 +4091,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "nidorina_shadow": {
     "fast": "POISON_STING",
     "charged": [
-      "POISON_FANG",
+      "DIG",
       "SLUDGE_BOMB"
     ]
   },
@@ -4077,7 +4113,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "VOLT_SWITCH",
     "charged": [
       "STONE_EDGE",
-      "ROCK_BLAST"
+      "EARTH_POWER"
     ]
   },
   "monferno_shadow": {
@@ -4144,7 +4180,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "mienshao": {
-    "fast": "FORCE_PALM",
+    "fast": "LOW_KICK",
     "charged": [
       "BLAZE_KICK",
       "GRASS_KNOT"
@@ -4165,7 +4201,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "grafaiai": {
-    "fast": "MUD_SLAP",
+    "fast": "SCRATCH",
     "charged": [
       "FOUL_PLAY",
       "SLUDGE_BOMB"
@@ -4182,7 +4218,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "CONFUSION",
     "charged": [
       "CROSS_CHOP",
-      "LIQUIDATION"
+      "SYNCHRONOISE"
     ]
   },
   "linoone_galarian_shadow": {
@@ -4195,7 +4231,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "aerodactyl": {
     "fast": "DRAGON_BREATH",
     "charged": [
-      "BRUTAL_SWING",
+      "ROCK_SLIDE",
       "EARTH_POWER"
     ]
   },
@@ -4238,7 +4274,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "VOLT_SWITCH",
     "charged": [
       "WILD_CHARGE",
-      "ROCK_BLAST"
+      "ROCK_SLIDE"
     ]
   },
   "heatran_shadow": {
@@ -4322,7 +4358,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "CONFUSION",
     "charged": [
       "CROSS_CHOP",
-      "LIQUIDATION"
+      "SYNCHRONOISE"
     ]
   },
   "corvisquire_shadow": {
@@ -4333,17 +4369,17 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "delphox_shadow": {
-    "fast": "FIRE_SPIN",
+    "fast": "SCRATCH",
     "charged": [
       "PSYSHOCK",
       "BLAST_BURN"
     ]
   },
   "eelektrik": {
-    "fast": "ACID",
+    "fast": "VOLT_SWITCH",
     "charged": [
       "DISCHARGE",
-      "CRUNCH"
+      "AQUA_TAIL"
     ]
   },
   "krookodile": {
@@ -4371,7 +4407,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "EMBER",
     "charged": [
       "BLAST_BURN",
-      "HEAT_WAVE"
+      "ROCK_SLIDE"
     ]
   },
   "hitmonlee_shadow": {
@@ -4417,9 +4453,10 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "electabuzz": {
-    "fast": "THUNDER_SHOCK",
+    "fast": "KARATE_CHOP",
     "charged": [
-      "THUNDER_PUNCH"
+      "CROSS_CHOP",
+      "WILD_CHARGE"
     ]
   },
   "heatran": {
@@ -4453,7 +4490,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "aerodactyl_shadow": {
     "fast": "DRAGON_BREATH",
     "charged": [
-      "BRUTAL_SWING",
+      "ROCK_SLIDE",
       "EARTH_POWER"
     ]
   },
@@ -4472,7 +4509,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "delphox": {
-    "fast": "FIRE_SPIN",
+    "fast": "SCRATCH",
     "charged": [
       "PSYSHOCK",
       "BLAST_BURN"
@@ -4488,7 +4525,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "staraptor_shadow": {
     "fast": "WING_ATTACK",
     "charged": [
-      "FLY",
+      "BLAZE_KICK",
       "CLOSE_COMBAT"
     ]
   },
@@ -4496,7 +4533,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "WING_ATTACK",
     "charged": [
       "BRAVE_BIRD",
-      "FLY"
+      "HEAT_WAVE"
     ]
   },
   "croconaw": {
@@ -4507,10 +4544,10 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "electabuzz_shadow": {
-    "fast": "THUNDER_SHOCK",
+    "fast": "KARATE_CHOP",
     "charged": [
-      "THUNDER_PUNCH",
-      "THUNDERBOLT"
+      "WILD_CHARGE",
+      "CROSS_CHOP"
     ]
   },
   "hatterene": {
@@ -4530,8 +4567,8 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "sandshrew_shadow": {
     "fast": "SCRATCH",
     "charged": [
-      "SAND_TOMB",
-      "ROCK_TOMB"
+      "ROCK_SLIDE",
+      "DIG"
     ]
   },
   "slowpoke_galarian": {
@@ -4551,7 +4588,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "staraptor": {
     "fast": "WING_ATTACK",
     "charged": [
-      "FLY",
+      "BLAZE_KICK",
       "CLOSE_COMBAT"
     ]
   },
@@ -4559,7 +4596,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "EMBER",
     "charged": [
       "BLAST_BURN",
-      "HEAT_WAVE"
+      "ROCK_SLIDE"
     ]
   },
   "houndstone": {
@@ -4593,8 +4630,8 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "sandshrew": {
     "fast": "SCRATCH",
     "charged": [
-      "SAND_TOMB",
-      "ROCK_TOMB"
+      "ROCK_SLIDE",
+      "DIG"
     ]
   },
   "tangrowth": {
@@ -4681,7 +4718,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "kabuto_shadow": {
-    "fast": "MUD_SHOT",
+    "fast": "SCRATCH",
     "charged": [
       "AQUA_JET",
       "ROCK_TOMB"
@@ -4704,7 +4741,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "pyroar": {
     "fast": "INCINERATE",
     "charged": [
-      "FLAME_CHARGE",
+      "SWIFT",
       "DARK_PULSE"
     ]
   },
@@ -4760,7 +4797,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "armaldo": {
     "fast": "FURY_CUTTER",
     "charged": [
-      "ROCK_BLAST",
+      "ROCK_SLIDE",
       "LIQUIDATION"
     ]
   },
@@ -4786,7 +4823,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "kabuto": {
-    "fast": "MUD_SHOT",
+    "fast": "SCRATCH",
     "charged": [
       "AQUA_JET",
       "ROCK_TOMB"
@@ -4905,7 +4942,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "espurr": {
-    "fast": "CONFUSION",
+    "fast": "SCRATCH",
     "charged": [
       "PSYSHOCK",
       "ENERGY_BALL"
@@ -5415,7 +5452,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "grotle_shadow": {
-    "fast": "RAZOR_LEAF",
+    "fast": "BITE",
     "charged": [
       "ENERGY_BALL",
       "BODY_SLAM"
@@ -5564,7 +5601,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "trapinch_shadow": {
     "fast": "SAND_ATTACK",
     "charged": [
-      "SAND_TOMB",
+      "DIG",
       "CRUNCH"
     ]
   },
@@ -5758,7 +5795,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "grotle": {
-    "fast": "RAZOR_LEAF",
+    "fast": "BITE",
     "charged": [
       "BODY_SLAM",
       "ENERGY_BALL"
@@ -5795,7 +5832,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "klawf": {
     "fast": "MUD_SLAP",
     "charged": [
-      "BULLDOZE",
+      "ROCK_SLIDE",
       "ROCK_TOMB"
     ]
   },
@@ -5905,7 +5942,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "granbull_shadow": {
-    "fast": "CHARM",
+    "fast": "BITE",
     "charged": [
       "CLOSE_COMBAT",
       "CRUNCH"
@@ -5947,10 +5984,10 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "sudowoodo": {
-    "fast": "COUNTER",
+    "fast": "LOW_KICK",
     "charged": [
       "METEOR_BEAM",
-      "TRAILBLAZE"
+      "ROCK_SLIDE"
     ]
   },
   "graveler": {
@@ -5975,7 +6012,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "ambipom_shadow": {
-    "fast": "ASTONISH",
+    "fast": "SCRATCH",
     "charged": [
       "AERIAL_ACE",
       "LOW_SWEEP"
@@ -5998,7 +6035,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "trapinch": {
     "fast": "SAND_ATTACK",
     "charged": [
-      "SAND_TOMB",
+      "DIG",
       "CRUNCH"
     ]
   },
@@ -6195,7 +6232,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "MUD_SLAP",
     "charged": [
       "BONE_CLUB",
-      "BULLDOZE"
+      "DIG"
     ]
   },
   "mr_mime_galarian": {
@@ -6241,7 +6278,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "persian_alolan": {
-    "fast": "FEINT_ATTACK",
+    "fast": "SCRATCH",
     "charged": [
       "FOUL_PLAY",
       "PLAY_ROUGH"
@@ -6303,7 +6340,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "thwackey": {
-    "fast": "RAZOR_LEAF",
+    "fast": "SCRATCH",
     "charged": [
       "ENERGY_BALL",
       "GRASS_KNOT"
@@ -6319,7 +6356,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "tsareena": {
     "fast": "MAGICAL_LEAF",
     "charged": [
-      "DRAINING_KISS",
+      "TRIPLE_AXEL",
       "HIGH_JUMP_KICK"
     ]
   },
@@ -6368,7 +6405,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "gardevoir": {
     "fast": "CONFUSION",
     "charged": [
-      "TRIPLE_AXEL",
+      "SYNCHRONOISE",
       "SHADOW_BALL"
     ]
   },
@@ -6408,7 +6445,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "luxio": {
-    "fast": "SPARK",
+    "fast": "BITE",
     "charged": [
       "WILD_CHARGE",
       "CRUNCH"
@@ -6488,13 +6525,13 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "MUD_SLAP",
     "charged": [
       "BONE_CLUB",
-      "BULLDOZE"
+      "DIG"
     ]
   },
   "braviary": {
     "fast": "AIR_SLASH",
     "charged": [
-      "FLY",
+      "ROCK_SLIDE",
       "CLOSE_COMBAT"
     ]
   },
@@ -6506,7 +6543,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "granbull": {
-    "fast": "CHARM",
+    "fast": "BITE",
     "charged": [
       "CLOSE_COMBAT",
       "CRUNCH"
@@ -6522,12 +6559,12 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "gardevoir_shadow": {
     "fast": "CONFUSION",
     "charged": [
-      "TRIPLE_AXEL",
+      "SYNCHRONOISE",
       "SHADOW_BALL"
     ]
   },
   "persian": {
-    "fast": "FEINT_ATTACK",
+    "fast": "SCRATCH",
     "charged": [
       "NIGHT_SLASH",
       "POWER_GEM"
@@ -6592,7 +6629,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "geodude_shadow": {
     "fast": "ROCK_THROW",
     "charged": [
-      "ROCK_TOMB",
+      "DIG",
       "ROCK_SLIDE"
     ]
   },
@@ -6651,7 +6688,17 @@ window.BATTLE_DEFAULT_MOVESETS = {
       "FOUL_PLAY",
       "TRAILBLAZE"
     ],
-    "alternatives": [{ "id": "flamethrower", "ranked": true, "fast": "INCINERATE", "charged": ["FOUL_PLAY", "FLAMETHROWER"] }]
+    "alternatives": [
+      {
+        "id": "flamethrower",
+        "ranked": true,
+        "fast": "INCINERATE",
+        "charged": [
+          "FOUL_PLAY",
+          "FLAMETHROWER"
+        ]
+      }
+    ]
   },
   "kingler_shadow": {
     "fast": "BUBBLE",
@@ -6691,8 +6738,8 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "eelektross": {
     "fast": "VOLT_SWITCH",
     "charged": [
-      "DRAGON_CLAW",
-      "THUNDERBOLT"
+      "LUNGE",
+      "PSYCHIC_FANGS"
     ]
   },
   "exeggcute_shadow": {
@@ -6724,7 +6771,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "persian_shadow": {
-    "fast": "FEINT_ATTACK",
+    "fast": "SCRATCH",
     "charged": [
       "NIGHT_SLASH",
       "POWER_GEM"
@@ -6738,9 +6785,9 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "carracosta": {
-    "fast": "WATER_GUN",
+    "fast": "LOW_KICK",
     "charged": [
-      "LIQUIDATION",
+      "ROCK_SLIDE",
       "BODY_SLAM"
     ]
   },
@@ -6815,7 +6862,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "flaaffy": {
-    "fast": "CHARGE_BEAM",
+    "fast": "THUNDER_SHOCK",
     "charged": [
       "DISCHARGE",
       "TRAILBLAZE"
@@ -6866,7 +6913,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "mr_rime": {
     "fast": "CONFUSION",
     "charged": [
-      "ICY_WIND",
+      "TRIPLE_AXEL",
       "PSYCHIC"
     ]
   },
@@ -6890,7 +6937,17 @@ window.BATTLE_DEFAULT_MOVESETS = {
       "FOUL_PLAY",
       "TRAILBLAZE"
     ],
-    "alternatives": [{ "id": "flamethrower", "ranked": true, "fast": "INCINERATE", "charged": ["FOUL_PLAY", "FLAMETHROWER"] }]
+    "alternatives": [
+      {
+        "id": "flamethrower",
+        "ranked": true,
+        "fast": "INCINERATE",
+        "charged": [
+          "FOUL_PLAY",
+          "FLAMETHROWER"
+        ]
+      }
+    ]
   },
   "porygon2_shadow": {
     "fast": "CHARGE_BEAM",
@@ -6956,7 +7013,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "luxio_shadow": {
-    "fast": "SPARK",
+    "fast": "BITE",
     "charged": [
       "WILD_CHARGE",
       "CRUNCH"
@@ -7033,10 +7090,10 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "sudowoodo_shadow": {
-    "fast": "COUNTER",
+    "fast": "LOW_KICK",
     "charged": [
       "METEOR_BEAM",
-      "TRAILBLAZE"
+      "ROCK_SLIDE"
     ]
   },
   "garbodor": {
@@ -7047,7 +7104,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "ambipom": {
-    "fast": "ASTONISH",
+    "fast": "SCRATCH",
     "charged": [
       "AERIAL_ACE"
     ]
@@ -7067,16 +7124,16 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "noivern": {
-    "fast": "AIR_SLASH",
+    "fast": "BITE",
     "charged": [
       "HEAT_WAVE",
       "HURRICANE"
     ]
   },
   "carracosta_shadow": {
-    "fast": "WATER_GUN",
+    "fast": "LOW_KICK",
     "charged": [
-      "LIQUIDATION",
+      "ROCK_SLIDE",
       "BODY_SLAM"
     ]
   },
@@ -7137,7 +7194,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "flaaffy_shadow": {
-    "fast": "CHARGE_BEAM",
+    "fast": "THUNDER_SHOCK",
     "charged": [
       "DISCHARGE",
       "TRAILBLAZE"
@@ -7181,7 +7238,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "geodude": {
     "fast": "ROCK_THROW",
     "charged": [
-      "ROCK_TOMB",
+      "DIG",
       "ROCK_SLIDE"
     ]
   },
@@ -7235,7 +7292,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "noivern_shadow": {
-    "fast": "AIR_SLASH",
+    "fast": "BITE",
     "charged": [
       "HEAT_WAVE",
       "HURRICANE"
@@ -7249,7 +7306,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "boltund": {
-    "fast": "SPARK",
+    "fast": "VOLT_SWITCH",
     "charged": [
       "CRUNCH",
       "THUNDER"
@@ -7837,7 +7894,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "tornadus_incarnate_shadow": {
-    "fast": "AIR_SLASH",
+    "fast": "BITE",
     "charged": [
       "HURRICANE",
       "GRASS_KNOT"
@@ -7879,7 +7936,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "axew_shadow": {
-    "fast": "IRON_TAIL",
+    "fast": "SCRATCH",
     "charged": [
       "AQUA_TAIL",
       "DRAGON_CLAW"
@@ -7921,21 +7978,21 @@ window.BATTLE_DEFAULT_MOVESETS = {
     ]
   },
   "tornadus_incarnate": {
-    "fast": "AIR_SLASH",
+    "fast": "BITE",
     "charged": [
       "HURRICANE",
       "GRASS_KNOT"
     ]
   },
   "anorith_shadow": {
-    "fast": "STRUGGLE_BUG",
+    "fast": "SCRATCH",
     "charged": [
       "AQUA_JET",
       "ANCIENT_POWER"
     ]
   },
   "anorith": {
-    "fast": "STRUGGLE_BUG",
+    "fast": "SCRATCH",
     "charged": [
       "AQUA_JET",
       "ANCIENT_POWER"
@@ -8015,7 +8072,7 @@ window.BATTLE_DEFAULT_MOVESETS = {
     "fast": "BITE",
     "charged": [
       "BRUTAL_SWING",
-      "IRON_HEAD"
+      "ROCK_SLIDE"
     ]
   },
   "houndoom_mega": {
@@ -8027,7 +8084,8 @@ window.BATTLE_DEFAULT_MOVESETS = {
   "gallade_mega": {
     "fast": "LOW_KICK",
     "charged": [
-      "SACRED_SWORD"
+      "SACRED_SWORD",
+      "SYNCHRONOISE"
     ]
   },
   "darkrai": {

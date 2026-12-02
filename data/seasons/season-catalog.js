@@ -9,10 +9,12 @@
   root.BATTLE_SEASON_CATALOG = Object.freeze({
     schemaVersion: 1,
     current: Object.freeze({
-      id: "twilight-trails",
-      label: "Twilight Trails",
-      dataVersion: "twilight-trails-confirmed-1",
-      rankingVersion: "great-league-twilight-trails-confirmed-v52-score-v5-206"
+      id: "december-2026",
+      label: "Daydream Destinations",
+      dataVersion: "december-2026-live-1",
+      rankingVersion: "great-league-december-2026-live-v52-1",
+      moveOverrides: root.BATTLE_DECEMBER_2026_BALANCE?.moveOverrides,
+      pokemonMoveOverrides: root.BATTLE_DECEMBER_2026_BALANCE?.pokemonMoveOverrides
     }),
     next: next?.enabled ? Object.freeze({
       ...next,

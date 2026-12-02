@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "pogo-pvp-simulator";
-const CACHE_VERSION = "2026-11-21-v213-next-season-preview";
+const CACHE_VERSION = "2026-12-02-v218-daydream-live";
 const CACHE_NAME = `${CACHE_PREFIX}-${CACHE_VERSION}`;
 
 const CORE_ASSETS = [
@@ -20,19 +20,19 @@ const CORE_ASSETS = [
   "./assets/pokemon/clefable-mega.png",
   "./assets/pokemon/minior-core.png",
   "./assets/pokemon/minior-meteor.png",
-  "./battle-data.js",
-  "./data/mega-overlay-20261013.js?v=20261115-mega-preview",
+  "./battle-data.js?v=20261202-daydream-live",
+  "./data/mega-overlay-20261013.js?v=20261202-daydream-live",
   "./data/content-update-20261104.js?v=20261104-content1",
   "./src/battle/mega-rules.js?v=20261115-mega-preview",
   "./src/battle/mega-presentation.css?v=20261014-mega8",
   "./src/battle/announced-moves.js?v=20261115-moves",
   "./cramorant-data.js",
-  "./default-movesets.js",
-  "./data/seasons/december-2026-balance.js?v=20261121-preview7",
-  "./data/seasons/season-generated-loader.js?v=20261121-season-preview6",
+  "./default-movesets.js?v=20261202-daydream-live",
+  "./data/seasons/december-2026-balance.js?v=20261202-daydream-live",
+  "./data/seasons/season-generated-loader.js?v=20261202-daydream-live",
   "./data/seasons/next-season.js",
-  "./data/seasons/season-catalog.js?v=20261121-preview1",
-  "./src/season/season-context.js?v=20261121-preview1",
+  "./data/seasons/season-catalog.js?v=20261202-daydream-live",
+  "./src/season/season-context.js?v=20261202-daydream-live",
   "./data/compendium/mechanics.json",
   "./data/compendium/rulings.json",
   "./data/compendium/glossary.json",
@@ -78,7 +78,7 @@ const CORE_ASSETS = [
   "./src/ui/analysis-scenario-presentation.js",
   "./src/ui/home-presentation.css",
   "./src/ui/site-updates.css?v=20261019-news1",
-  "./data/site-updates.js?v=20261115-news",
+  "./data/site-updates.js?v=20261202-daydream-live",
   "./src/ui/site-updates.js?v=20261019-news1",
   "./src/ui/usability-refinements.css",
   "./src/ui/meta-theme-trial.css?v=20261006-v123",
@@ -144,8 +144,8 @@ const CORE_ASSETS = [
 // Warm only the current data after the shell. Reuse browser HTTP cache for
 // downloads already started by the page, while preserving first-visit offline use.
 const RANKING_ASSETS = [
-  "./data/great-league-rankings.js?v=20261115-v206-rankings",
-  "./data/great-league-ranking-details.js?v=20261115-v206-rankings",
+  "./data/great-league-rankings.js?v=20261202-daydream-live",
+  "./data/great-league-ranking-details.js?v=20261202-daydream-live",
   "./data/great-league-role-rankings.json?v=20260930-role-v1"
 ];
 

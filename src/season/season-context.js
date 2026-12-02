@@ -166,8 +166,8 @@
     const previewDataLoaded = !!(catalog.next?.generated?.rankings && catalog.next?.generated?.rankingDetails);
     const isPreview = previewRequested && previewDataLoaded;
     const descriptor = isPreview ? catalog.next : catalog.current;
-    const moveResolved = isPreview ? applyMoveOverrides(gameMaster, catalog.next.moveOverrides) : gameMaster;
-    const resolvedGameMaster = isPreview ? applyPokemonMoveOverrides(moveResolved, catalog.next.pokemonMoveOverrides) : gameMaster;
+    const moveResolved = applyMoveOverrides(gameMaster, descriptor.moveOverrides);
+    const resolvedGameMaster = applyPokemonMoveOverrides(moveResolved, descriptor.pokemonMoveOverrides);
     const generated = isPreview ? catalog.next.generated : null;
     const metadata = isPreview ? Object.freeze(Object.fromEntries(Object.entries(catalog.next.moveOverrides || {}).map(([id, value]) => [id, Object.freeze({ status: value.status, note: value.note || "" })]))) : Object.freeze({});
     const identity = `${descriptor.id}:${descriptor.dataVersion}`;

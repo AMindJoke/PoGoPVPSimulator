@@ -8,15 +8,42 @@
     "rank1"
   ],
   "shieldScenarios": [
-    [0, 0],
-    [0, 1],
-    [0, 2],
-    [1, 0],
-    [1, 1],
-    [1, 2],
-    [2, 0],
-    [2, 1],
-    [2, 2]
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      1
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      2,
+      2
+    ]
   ],
   "pokemon": [
     "mimikyu",
@@ -54,13 +81,14 @@
     "florges",
     "jellicent",
     "araquanid",
-    "deoxys_defense",
     "fearow",
     "mandibuzz",
     "kingdra_shadow",
     "mantine",
-    "bastiodon",
     "charjabug",
-    "dunsparce"
+    "dunsparce",
+    "machamp_shadow",
+    "clefable",
+    "cradily"
   ]
 }

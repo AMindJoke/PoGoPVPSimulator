@@ -6,11 +6,11 @@
   "use strict";
 
   // LAIC announcement photographed by the user. Energy changes were supplied
-  // by the user on November 21. The official season name is still unavailable.
+  // by the user on November 21 and checked against the live values on December 1.
   const confirmed = values => Object.freeze({
-    ...values,
     status: "confirmed",
-    note: "LAIC announcement photos and energy values supplied by the user on 2026-11-21."
+    note: "LAIC announcement and live energy values supplied by the user.",
+    ...values
   });
   const add = (fast = [], charged = []) => Object.freeze({
     fast: Object.freeze({ add: Object.freeze(fast) }),
@@ -21,11 +21,11 @@
 
   return Object.freeze({
     id: "december-2026",
-    label: "December 2026",
-    dataVersion: "december-2026-laic-1",
+    label: "Daydream Destinations",
+    dataVersion: "december-2026-live-1",
     effectiveDate: "2026-12-01",
-    enabled: true,
-    rankingVersion: "great-league-december-2026-laic-v52-6",
+    enabled: false,
+    rankingVersion: "great-league-december-2026-live-v52-1",
     generatedAssets: Object.freeze({
       rankings: "data/seasons/december-2026/great-league-rankings.js",
       rankingDetails: "data/seasons/december-2026/great-league-ranking-details.js",
@@ -40,8 +40,8 @@
       kind: "user-provided-announcement",
       event: "LAIC",
       receivedDate: "2026-11-21",
-      seasonNameStatus: "pending",
-      energyValues: "user-provided"
+      sourceUrl: "https://pokemongo.com/news/go-battle-league-daydream-destinations",
+      energyValues: "user-provided-live"
     }),
     moveOverrides: Object.freeze({
       ROCK_THROW: confirmed({ energyGain: 4 }),
@@ -56,7 +56,7 @@
       DIG: confirmed({ energy: 45 }),
       TRIPLE_AXEL: confirmed({ energy: 40 }),
       CROSS_CHOP: confirmed({ power: 60 }),
-      SYNCHRONOISE: confirmed({ power: 65, energy: 40 })
+      SYNCHRONOISE: confirmed({ power: 65, energy: 35, note: "Live PvP values reported on 2026-12-01." })
     }),
     pokemonMoveOverrides: Object.freeze({
       eelektrik: add(["VOLT_SWITCH"], ["LUNGE", "AQUA_TAIL"]),

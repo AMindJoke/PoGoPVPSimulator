@@ -9,12 +9,15 @@
   const next = root.BATTLE_DECEMBER_2026_BALANCE?.enabled
     ? root.BATTLE_DECEMBER_2026_BALANCE : root.BATTLE_NEXT_SEASON;
   const preview = next?.enabled && requested === next.id && next.generatedAssets;
-  const currentAssetVersion = "20261121-season-preview6";
+  const currentAssetVersion = "20261202-daydream-live";
   const files = ["data/great-league-rankings.js", "data/great-league-ranking-details.js"];
-  if (preview) files.push(...Object.values(next.generatedAssets));
   // Preview battle rules must be resolved before the app initializes.
   if (preview) {
-    document.write(files.map(file => `<script src="${file}?v=${currentAssetVersion}"><\/script>`).join(""));
+    const scriptTag = (file, version) => `<script src="${file}?v=${version}"><\/script>`;
+    document.write([
+      ...files.map(file => scriptTag(file, currentAssetVersion)),
+      ...Object.values(preview).map(file => scriptTag(file, "20261123-preview-meta44"))
+    ].join(""));
     return;
   }
 
