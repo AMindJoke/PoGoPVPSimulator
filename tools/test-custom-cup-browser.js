@@ -263,6 +263,80 @@ async function checkWorkspace(browser, origin, width) {
   }
 }
 
+async function checkCupTeamComparison(browser, origin, width) {
+  const session = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
+  try {
+    await session.route("**/*", route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
+    const page = await session.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(origin + "/PogoPvp.html?view=custom-cup", { waitUntil: "domcontentloaded" });
+    const cup = page.locator("#customCupView");
+    const apply = cup.getByRole("button", { name: "Use in Team Builder" });
+    await cup.getByLabel("Battle format", { exact: true }).selectOption("show-6-pick-3");
+    await cup.locator("summary").filter({ hasText: "Allowed types" }).click();
+    await cup.getByRole("checkbox", { name: "Water", exact: true }).check();
+    await apply.click();
+    const againstTeam = page.getByRole("tab", { name: /^Against a team/i });
+    await againstTeam.click();
+    const actions = page.locator("#teamWorkspaceActions");
+    const status = actions.getByRole("status");
+    const analyze = actions.locator("[data-analyze]");
+    await status.getByText(/Opponent team · 0\/6 selected/).waitFor();
+    assert.equal(await analyze.isDisabled(), true);
+    assert.equal(await page.locator("#teamOpponentShieldsA").isVisible(), false);
+    await page.getByText(/The cup comparison uses one shield each and zero starting energy/).waitFor();
+
+    const picker = page.getByRole("dialog", { name: /Add Pokemon/ });
+    const search = picker.getByRole("searchbox", { name: "Search Pokemon" });
+    async function addMembers(roster, ids) {
+      for (const [slot, id] of ids.entries()) {
+        await page.locator(`#${roster} [data-team-add="${slot}"]`).click();
+        await search.fill(id);
+        await picker.locator(`[data-pokemon-id="${id}"]`).click();
+      }
+    }
+    await page.locator('#teamOpponentRoster [data-team-add="0"]').click();
+    const filter = picker.getByRole("checkbox", { name: "Show only cup-eligible Pokémon" });
+    assert.equal(await filter.isChecked(), true);
+    await search.fill("umbreon");
+    await picker.getByText(/No eligible Pokémon match/).waitFor();
+    await filter.uncheck();
+    assert.equal(await picker.locator('[data-pokemon-id="umbreon"]').isDisabled(), true);
+    await picker.getByRole("button", { name: "Close Pokemon picker" }).click();
+
+    await addMembers("teamBuilderRoster", ["azumarill", "lanturn", "quagsire", "blastoise", "lapras", "swampert"]);
+    await addMembers("teamOpponentRoster", ["feraligatr", "dewgong", "jellicent", "gastrodon", "araquanid", "tentacruel"]);
+    assert.equal(await analyze.isEnabled(), true);
+    await analyze.click();
+    const suggested = page.getByRole("region", { name: "Suggested trios", exact: true });
+    const useTrio = suggested.getByRole("button", { name: "Use trio", exact: true }).first();
+    await useTrio.waitFor({ timeout: 90000 });
+    assert.equal(await suggested.locator(".team-role-trio").first().locator(".team-role-lineup > [data-role-open]").count(), 3);
+    await useTrio.click();
+    await page.locator("#teamBuilderCupIssues").getByText(/3\/3 battle picks/).waitFor();
+    await page.getByRole("region", { name: "Trio matchups", exact: true }).waitFor();
+    assert.equal(await page.locator("#teamOpponentTable button[data-opponent-battle]:enabled").count(), 36);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+
+    await page.getByRole("button", { name: "Edit cup", exact: true }).click();
+    await cup.getByLabel("Search Pokémon to allow or ban").fill("feraligatr");
+    await cup.getByRole("button", { name: "Ban Feraligatr", exact: true }).click();
+    await apply.click();
+    await againstTeam.click();
+    await status.getByText(/Feraligatr: Explicitly banned by this cup/).waitFor();
+    assert.equal(await analyze.isDisabled(), true);
+    assert.equal(await suggested.isVisible(), false);
+    await page.getByRole("button", { name: "Clear cup", exact: true }).click();
+    await page.locator("#teamOpponentShieldsA").waitFor();
+    assert.equal(await analyze.isEnabled(), true);
+    assert.deepEqual(errors, []);
+    console.log(`${width} px: cup team rules, six-versus-six analysis and applying a suggested trio passed.`);
+  } finally {
+    await session.close();
+  }
+}
+
 async function main() {
   await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
   let browser;
@@ -270,6 +344,7 @@ async function main() {
     browser = await chromium.launch({ channel: "msedge", headless: true });
     const origin = `http://127.0.0.1:${server.address().port}`;
     for (const width of [360, 390, 901, 1440]) await checkWorkspace(browser, origin, width);
+    for (const width of [390, 1440]) await checkCupTeamComparison(browser, origin, width);
     const fileSession = await browser.newContext();
     try {
       await fileSession.route(/^https?:\/\//, route => route.abort());

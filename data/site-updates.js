@@ -7,6 +7,16 @@
   // Newest releases first. Keep older entries; Home shows only the latest three.
   return [
     {
+      id: "20261202-custom-cup-team-comparison",
+      date: "2026-12-02",
+      category: "Team Builder",
+      title: "Choose your three for a Custom Cup",
+      changes: [
+        "In a 1500 CP cup, open Against a Team and enter the Pokémon your opponent is bringing.",
+        "See who to lead with, who to switch to and who to save for last. Use trio sets your three battle picks."
+      ]
+    },
+    {
       id: "20261202-custom-cup-replacements",
       date: "2026-12-02",
       category: "Team Builder",

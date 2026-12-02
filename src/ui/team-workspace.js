@@ -53,7 +53,12 @@
     const selectionKey='pogo-pvp-team-workspace-lineup-v1';let savedSelection=null;
     const switchViews=new Map();
     try{savedSelection=JSON.parse(localStorage.getItem(selectionKey));}catch(_){}
-    const fingerprint=()=>JSON.stringify([options.own().league,options.own().team,options.opponent().team]);
+    const cupRules=()=>options.cup?.()?.eligibility.rules;
+    const fingerprint=()=>{
+      const teams=[options.own().league,options.own().team,options.opponent().team];
+      const rules=cupRules();
+      return JSON.stringify(rules?[...teams,rules]:teams);
+    };
     const node=(tag,id,markup)=>{const el=document.createElement(tag);if(id)el.id=id;if(markup)el.innerHTML=markup;return el;};
     const nav=node('nav','teamWorkspaceNav',['trios','matchups','farm'].map((id,i)=>`<button type="button" data-workspace-view="${id}" aria-controls="teamWorkspace${id}" aria-pressed="${i===0}">${['Which three?','Matchups','Farm'][i]}</button>`).join(''));nav.setAttribute('aria-label','Team analysis');
     $('teamTrioTitle').textContent='Prepare your trio';
@@ -70,7 +75,8 @@
     setup.querySelector('.team-opponent-controls').before(conditions);
     conditions.append(setup.querySelector('.team-opponent-controls'),setup.querySelector('.team-opponent-energy'),$('teamRolesDelay').closest('label'));
     $('teamOpponentShieldsA').setAttribute('aria-label','Your shields');$('teamOpponentShieldsB').setAttribute('aria-label','Opponent shields');
-    conditions.append(node('p',null,'Shields & energy apply to comparison matchups and farm. Role checks use their own shield scenarios, full HP and zero energy.'));
+    const conditionsNote=node('p');
+    conditions.append(conditionsNote);
     setup.append(manual);
     const actions=node('div','teamWorkspaceActions','<span role="status" aria-live="polite"></span><button type="button" data-analyze>Analyze</button><button type="button" class="secondary" data-cancel hidden>Cancel</button>');setup.append(actions);
     const recap=node('div','teamWorkspaceRecap');setup.before(recap);
@@ -116,6 +122,7 @@
     actions.onclick=e=>{
       if(e.target.closest('[data-cancel]')){pending=null;options.cancelComparison();options.cancelRoles();sync();}
       if(e.target.closest('[data-analyze]')){
+        if(options.cup?.()?.comparisonIssue)return;
         if(options.own().team.filter(Boolean).length<3){ownSetup.open=true;$('teamBuilderRoster').querySelector('[data-team-add]')?.click();return;}
         if(!options.opponent().team.some(Boolean)){$('teamOpponentRoster').querySelector('[data-team-add]')?.click();return;}
         if(pending)return;flowError='';pending={key:inputKey(),phase:'comparison'};
@@ -147,7 +154,7 @@
     const selectedSlots=()=>options.trioIds().map(id=>options.own().team.findIndex(member=>member?.pokemonId===id)).filter(slot=>slot>=0);
     const sprite=(member,slot)=>`<img data-workspace-sprite="${slot}" alt="${escape(member.name)}">`;
     function show(next,focus=false){resumeNotice='';view=next;workspace.dataset.workspaceView=next;sync();if(next==='farm'&&selectedSlots().length===3&&comparisonReady()&&options.farmState().phase==='idle')options.startFarm();if(focus){nav.querySelector(`[data-workspace-view="${next}"]`).focus({preventScroll:true});nav.scrollIntoView({block:'nearest'});}}
-    function showMatchups(index,role='lead',selected=false){preview=options.rolesState().analysis?.suggestions[index]?.slots.map(slot=>options.own().team[slot]?.pokemonId).join(',')||null;lastViewedLineup=preview;lastRole=role;if(selected&&preview){savedSelection={ids:preview,source:fingerprint()};try{localStorage.setItem(selectionKey,JSON.stringify(savedSelection));}catch(_){}}show('matchups');options.rolesUI().show(index,role);nav.scrollIntoView({block:'nearest'});}
+    function showMatchups(index,role='lead',selected=false){preview=options.rolesState().analysis?.suggestions[index]?.slots.map(slot=>options.own().team[slot]?.pokemonId).join(',')||null;lastViewedLineup=preview;lastRole=role;if(selected&&preview&&!cupRules()){savedSelection={ids:preview,source:fingerprint()};try{localStorage.setItem(selectionKey,JSON.stringify(savedSelection));}catch(_){}}show('matchups');options.rolesUI().show(index,role);nav.scrollIntoView({block:'nearest'});}
     results.addEventListener('click',e=>{const tab=e.target.closest('[data-role-view]');if(tab)lastRole=tab.dataset.roleView;},true);
     function baselineMarkup(slots){
       const rows=options.rows(),own=options.own(),enemy=options.opponent();
@@ -240,18 +247,28 @@
       if(!modeTouched)mode=enemy.team.some(Boolean)?'team':'meta';
       modes.dataset.analysisMode=mode;opponent.open=true;metaTools.open=true;opponent.hidden=mode!=='team';metaTools.hidden=mode!=='meta';
       modeTabs.querySelectorAll('[data-analysis-mode]').forEach(button=>{const selected=button.dataset.analysisMode===mode;button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;});
-      const dirty=!!accepted&&accepted!==inputKey(),ready=!!accepted&&!dirty;
+      const cup=options.cup?.(), cupIssue=cup?.comparisonIssue;
+      const dirty=!!accepted&&accepted!==inputKey(),ready=!!accepted&&!dirty&&!cupIssue;
       if(dirty){rememberContext();editing=true;}
       setup.hidden=!editing;recap.hidden=editing;
-      manual.hidden=!editing;manual.open=true;
+      manual.hidden=!editing||!!cupIssue;manual.open=true;
       current.hidden=editing||view==='trios';nav.hidden=editing||!ready;
       Object.entries(panels).forEach(([id,panel])=>panel.hidden=editing||!ready||view!==id);
-      const ownCount=own.team.filter(Boolean).length,enemyCount=enemy.team.filter(Boolean).length,enough=ownCount>=3&&enemyCount>0;
-      actions.querySelector('[data-analyze]').disabled=!!pending;
+      const ownCount=own.team.filter(Boolean).length,enemyCount=enemy.team.filter(Boolean).length;
+      $('teamOpponentCount').textContent=`${enemyCount} of ${cupRules()?.rosterSize??6} selected`;
+      $('teamOpponentShare').hidden=!!cup;
+      $('teamOpponentStatus').hidden=!!cupIssue;
+      $('teamOpponentEnergySummary').closest('details').hidden=!!cup;
+      for(const side of ['A','B'])$('teamOpponentShields'+side).closest('label').hidden=!!cup;
+      conditionsNote.textContent=cup
+        ?'The cup comparison uses one shield each and zero starting energy. Lead, switch and closer checks use their own shield scenarios.'
+        :'Shields & energy apply to comparison matchups and farm. Role checks use their own shield scenarios, full HP and zero energy.';
+      actions.querySelector('[data-analyze]').disabled=!!pending||!!cupIssue;
       actions.querySelector('[data-analyze]').textContent=pending?'Analyzing…':ownCount<3?'Add your Pokémon':!enemyCount?'Add opponent':dirty?'Update analysis':'Analyze';
       actions.querySelector('[data-cancel]').hidden=!pending;
-      actions.querySelector('[role=status]').textContent=pending?(pending.phase==='comparison'?$('teamOpponentStatus').textContent:$('teamRolesStatus').textContent):flowError|| (ownCount<3?`${ownCount}/6 on your team · add at least three to analyze.`:!enemyCount?'Add the roster you want to face.':dirty?'Setup changed · update the analysis.':state.phase==='error'?state.error:ready?'Your analysis is ready.':'Ready to analyze · manual trio is optional.');
-      teamIntro.querySelector('p').textContent=editing?(ownCount<3?'Start with your team, then add the opponent.':!enemyCount?'Add the opposing Pokémon to find your best trios.':'Check the conditions, then press Analyze.'):resumeNotice||(view==='trios'?'Compare trios, then select Use trio.':view==='matchups'?'Pick Lead, Switch or Closer, then tap an opponent.':'Choose the losing matchup to see who can farm.');
+      actions.querySelector('[role=status]').textContent=cupIssue||(pending?(pending.phase==='comparison'?$('teamOpponentStatus').textContent:$('teamRolesStatus').textContent):flowError|| (ownCount<3?`${ownCount}/6 on your team · add at least three to analyze.`:!enemyCount?'Add the roster you want to face.':dirty?'Setup changed · update the analysis.':state.phase==='error'?state.error:ready?'Your analysis is ready.':'Ready to analyze · manual trio is optional.'));
+      teamIntro.querySelector('h3').textContent=cup?'Prepare your cup trio':'Prepare your trio';
+      teamIntro.querySelector('p').textContent=editing?(cupIssue?'Set up two rosters that meet the cup rules.':ownCount<3?'Start with your team, then add the opponent.':!enemyCount?'Add the opposing Pokémon to find your best trios.':'Check the conditions, then press Analyze.'):resumeNotice||(view==='trios'?'Compare trios, then select Use trio.':view==='matchups'?'Pick Lead, Switch or Closer, then tap an opponent.':'Choose the losing matchup to see who can farm.');
       recap.innerHTML=`<div class="team-workspace-recap-roster">${enemy.team.map((member,slot)=>member?`<img data-recap-sprite="${slot}" alt="${escape(member.name)}" title="${escape(member.name)}">`:'').join('')}</div><span>Shields ${enemy.shields.A}–${enemy.shields.B} · energy ${enemy.energy.A}/${enemy.energy.B} · reaction ${options.delay()}t</span><button type="button" class="secondary">Edit setup</button>`;
       recap.querySelectorAll('[data-recap-sprite]').forEach(img=>options.setSprite(img,enemy.team[Number(img.dataset.recapSprite)]));
       if(farmRestore&&!editing&&view==='farm'&&options.farmState().phase==='complete'){
@@ -282,8 +299,8 @@
       dialog.onclick=e=>{if(e.target.closest('[data-dialog-close]'))dialog.close();if(e.target.closest('[data-dialog-cmp]')){dialog.close();root.PvPeakCmpDependencyUI.show(result.cmpDependency,{A:own.name,B:enemy.name});}if(e.target.closest('[data-dialog-battle]')||e.target.closest('[data-dialog-reply]')){const evidence=e.target.closest('[data-dialog-reply]')?result.sensitivity.evidence:null;dialog.close();options.roleBattle(data.slot,data.enemy,data.scenario,evidence);}};
       dialog.showModal();dialog.querySelector('[data-dialog-close]').focus();
     }
-    function clearSelection(){preview=null;savedSelection=null;lastViewedLineup=null;if(returnContext)returnContext={view:selectedSlots().length===3?'matchups':'trios',lineup:null,role:'lead'};try{localStorage.removeItem(selectionKey);}catch(_){}sync();}
-    sync();return {sync,show,showMatchups,inspect,clearSelection};
+    function clearSelection(){preview=null;lastViewedLineup=null;if(returnContext)returnContext={view:selectedSlots().length===3?'matchups':'trios',lineup:null,role:'lead'};if(!cupRules()){savedSelection=null;try{localStorage.removeItem(selectionKey);}catch(_){}}sync();}
+    sync();return {sync,show,showMatchups,inspect,clearSelection,selectMode};
   }};
   if(typeof module==='object'&&module.exports)module.exports=root.PvPeakTeamWorkspace;
 })(globalThis);
