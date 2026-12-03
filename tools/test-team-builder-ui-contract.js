@@ -81,7 +81,7 @@ assert.match(html, /charged\.length !== 2/, "The editor must require two distinc
 assert.match(html, /function loadTeamBuilderMeta[\s\S]{0,1200}teamBuilderMetaRegistry\.load/, "Meta definitions must load through the provider registry.");
 assert.match(html, /function setTeamBuilderShieldScenario[\s\S]{0,500}setAnalysisConfig/, "Shield scenario must persist in semantic Team Builder state.");
 assert.match(html, /Matchups are not calculated yet/, "Phase 3 must clearly avoid presenting definition data as completed analysis.");
-assert.match(html, /function createTeamBuilderBattleConfig[\s\S]{0,900}createTeamBuilderCombatant[\s\S]{0,300}createMetaCombatant/, "Team × Meta jobs must reuse canonical combatant builders.");
+assert.match(html, /function createTeamBuilderBattleConfig[\s\S]{0,1100}createTeamBuilderCombatant[\s\S]{0,400}teamBuilderMetaCombatant/, "Team × Meta jobs must reuse canonical combatant builders.");
 assert.match(html, /source: "team-builder"[\s\S]{0,300}includeSwing: false[\s\S]{0,300}config/, "Team analysis must route canonical configurations through the existing matrix worker.");
 assert.match(html, /function handleMatrixComputeWorkerMessage[\s\S]{0,500}handleTeamBuilderComputeWorkerMessage/, "The existing worker result path must route Team Builder jobs semantically.");
 assert.match(html, /function simulateTeamBuilderMatchupCell[\s\S]{0,1600}runAutomaticBattleToEnd\(1000\)[\s\S]{0,300}scoreShieldMatrixResult/, "Fallback computation must still use the canonical automatic engine and scoring.");

@@ -31,8 +31,8 @@
   <script src="data/seasons/season-catalog.js?v=20261202-daydream-live"></script>
   <script src="src/season/season-context.js?v=20261202-daydream-live"></script>
   <script src="src/cup-builder/cup-rules.js?v=20261202-cup4"></script>
-  <script src="src/ui/custom-cup-builder.js?v=20261202-cup9"></script>
-  <link rel="stylesheet" href="src/ui/custom-cup-builder.css?v=20261202-cup10">
+  <script src="src/ui/custom-cup-builder.js?v=20261202-cup19"></script>
+  <link rel="stylesheet" href="src/ui/custom-cup-builder.css?v=20261202-cup19">
   <script src="src/performance/perf-debug.js"></script>
   <script src="src/iv-optimization.js"></script>
   <script src="src/reliability/battle-reliability.js?v=20261104-planner-v52"></script>
@@ -14495,7 +14495,7 @@
   <link rel="stylesheet" href="src/ui/analysis-scenario-presentation.css?v=20260929-v2">
   <link rel="stylesheet" href="src/ui/home-presentation.css?v=20260929-v1">
   <link rel="stylesheet" href="src/ui/site-updates.css?v=20261019-news1">
-  <script src="data/site-updates.js?v=20261202-cup12"></script>
+  <script src="data/site-updates.js?v=20261202-cup19"></script>
   <script defer src="src/ui/site-updates.js?v=20261019-news1"></script>
   <link rel="stylesheet" href="src/ui/usability-refinements.css?v=20260930-v1">
   <link rel="stylesheet" href="src/ui/meta-theme-trial.css?v=20261006-v123">
@@ -18352,7 +18352,8 @@
     let customCupBuilder = null;
 
     function openCustomCupBuilder() {
-      if (customCupBuilder || !window.PvPeakCustomCupBuilder || !window.PvPeakCupRules) return;
+      if (customCupBuilder) { customCupBuilder.showSharedCup(); return; }
+      if (!window.PvPeakCustomCupBuilder || !window.PvPeakCupRules) return;
       const baseById = new Map(gm.pokemon.map(p => [p.speciesId, p]));
       const sourceById = new Map([...baseById, ...megaOverlay.pokemon.map(p => [p.speciesId, p])]);
       // In this Game Master, the absence of a category tag on a known species
@@ -18384,6 +18385,12 @@
       }));
       customCupBuilder = window.PvPeakCustomCupBuilder.create($("customCupView"), {
         pokemon,
+        shareUrl: () => {
+          const url = new URL(appViewUrl("custom-cup"));
+          url.searchParams.set("season", activeSeasonData.id);
+          return url.toString();
+        },
+        copyText: writeManualScenarioLinkToClipboard,
         teamSize: window.PvPeakTeamBuilder?.TEAM_SIZE,
         loadCurrentMeta: teamBuilderMetaRegistry ? async () => {
           if (window.location.protocol === "file:") {
@@ -18402,11 +18409,40 @@
           const evaluation = eligibility.evaluate(entry, { cp: metaStatsForPokemon(entry).cp });
           return evaluation.explanations.join(" ");
         },
-        onUseInTeamBuilder: window.PvPeakTeamBuilder ? (eligibility, opponents, skipped) => {
+        moveName: id => moveMap.get(id)?.name || id,
+        movesForOpponent: entry => {
+          const defaults = metaMovesForPokemon(entry);
+          return {
+            defaultSet: { fast: defaults.fast?.id, charged: defaults.charged.slice(0, 2).filter(Boolean).map(move => move.id) },
+            fast: entry.fast.filter(id => moveMap.has(id)), charged: entry.charged.filter(id => moveMap.has(id)),
+            chargedCount: Math.min(selectedChargedMoveLimit(entry), new Set(entry.charged.filter(id => moveMap.has(id))).size)
+          };
+        },
+        onUseInTeamBuilder: window.PvPeakTeamBuilder ? (eligibility, opponents, skipped, movesets) => {
           cancelTeamBuilderAnalysis(false);
           resetTeamBuilderReplacementEvaluation();
+          const variants = new Map();
+          const opponentIds = opponents.flatMap(id => {
+            const entry = findPokemon(id);
+            const settings = movesets.get(id);
+            if (!settings) return [id];
+            const defaultMoves = metaMovesForPokemon(entry);
+            const custom = settings.custom.filter(set => entry.fast.includes(set.fast) && moveMap.has(set.fast) &&
+              set.charged.length === Math.min(selectedChargedMoveLimit(entry), new Set(entry.charged.filter(move => moveMap.has(move))).size) &&
+              set.charged.every(move => entry.charged.includes(move) && moveMap.has(move)));
+            skipped += settings.custom.length - custom.length;
+            if (!custom.length) return settings.includeDefault ? [id] : [];
+            if (settings.includeDefault) variants.set(id, { pokemonId: id, label: `${entry.name} · ${defaultMoves.fast.name} (default)` });
+            const customIds = custom.map(set => {
+              const key = `${id}:${set.fast}:${set.charged.join(":")}`;
+              const label = `${entry.name} · ${[set.fast, ...set.charged].map(move => moveMap.get(move).name).join(" / ")}`;
+              variants.set(key, { pokemonId: id, set, label });
+              return key;
+            });
+            return settings.includeDefault ? [id, ...customIds] : customIds;
+          });
           teamBuilderCup = {
-            eligibility, opponents, skipped, picks: new Set(), defaultBuildChecks: new Map(),
+            eligibility, opponents: opponentIds, skipped, variants, picks: new Set(), defaultBuildChecks: new Map(),
             opponentConditions: { shields: { A: 1, B: 1 }, energy: { A: 0, B: 0 } }
           };
           navigateAppView("team-builder");
@@ -19061,12 +19097,12 @@
     }
 
     function renderTeamBuilderMetaRoster(definition) {
-      const pokemon = definition.pokemonIds.map(findPokemon).filter(Boolean);
-      $("teamBuilderMetaCount").textContent = `${pokemon.length} Pokémon`;
+      const opponents = definition.pokemonIds.filter(id => teamBuilderMetaOpponent(id));
+      $("teamBuilderMetaCount").textContent = `${opponents.length} ${teamBuilderCup ? "opponent sets" : "Pokémon"}`;
       $("teamBuilderMetaStatus").textContent = `${definition.description} Matchups are not calculated yet.`;
       const list = $("teamBuilderMetaList");
-      list.innerHTML = pokemon.map((entry, index) => `<div class="team-meta-pokemon" title="${escapeHtml(displayName(entry))}"><img data-team-meta-sprite="${index}" alt=""><span>${escapeHtml(displayName(entry))}</span></div>`).join("");
-      pokemon.forEach((entry, index) => setPokemonImage(list.querySelector(`[data-team-meta-sprite="${index}"]`), entry));
+      list.innerHTML = opponents.map((id, index) => `<div class="team-meta-pokemon" title="${escapeHtml(teamBuilderMetaOpponentLabel(id))}"><img data-team-meta-sprite="${index}" alt=""><span>${escapeHtml(teamBuilderMetaOpponentLabel(id))}</span></div>`).join("");
+      opponents.forEach((id, index) => setPokemonImage(list.querySelector(`[data-team-meta-sprite="${index}"]`), teamBuilderMetaOpponent(id)));
       refreshTeamBuilderAnalysisPlan();
       renderTeamBuilderFinalSlotFinder();
     }
@@ -19108,14 +19144,31 @@
       return ids.slice(0, TEAM_BUILDER_THREAT_POOL_SIZE);
     }
 
+    function teamBuilderMetaOpponent(id) {
+      return findPokemon(teamBuilderCup?.variants.get(id)?.pokemonId || id);
+    }
+
+    function teamBuilderMetaOpponentLabel(id) {
+      return teamBuilderCup?.variants.get(id)?.label || teamBuilderMetaOpponent(id)?.name || id;
+    }
+
+    function teamBuilderMetaCombatant(id, pokemon = teamBuilderMetaOpponent(id)) {
+      const set = teamBuilderCup?.variants.get(id)?.set;
+      const moves = set ? { fast: moveMap.get(set.fast), charged: set.charged.map(move => moveMap.get(move)) } : null;
+      return createMetaCombatant(pokemon, "B", moves);
+    }
+
+    function teamBuilderMetaSignatures(ids) {
+      return Object.fromEntries(ids.flatMap(id => {
+        const pokemon = teamBuilderMetaOpponent(id);
+        return pokemon ? [[id, matrixCombatantSignature(teamBuilderMetaCombatant(id, pokemon))]] : [];
+      }));
+    }
+
     function createTeamBuilderPlanForTeam(team, opponentIds = null) {
       if (!window.PvPeakTeamBuilderAnalysis || !teamBuilderMetaDefinition || !teamBuilderState) return [];
-      const resolvedOpponentIds = (opponentIds || teamBuilderMetaDefinition.pokemonIds).filter(id => !!findPokemon(id));
-      const opponentSignatures = {};
-      resolvedOpponentIds.forEach(id => {
-        const opponent = findPokemon(id);
-        if (opponent) opponentSignatures[id] = matrixCombatantSignature(createMetaCombatant(opponent, "B"));
-      });
+      const resolvedOpponentIds = (opponentIds || teamBuilderMetaDefinition.pokemonIds).filter(id => !!teamBuilderMetaOpponent(id));
+      const opponentSignatures = teamBuilderMetaSignatures(resolvedOpponentIds);
       return window.PvPeakTeamBuilderAnalysis.createPlan({
         seasonIdentity: activeSeasonData.identity,
         engineVersion: matchupResultVersion,
@@ -19485,7 +19538,7 @@
     }
 
     function createTeamBuilderBattleConfig(job) {
-      const opponent = findPokemon(job.opponentId);
+      const opponent = job.opponentMember ? findPokemon(job.opponentId) : teamBuilderMetaOpponent(job.opponentId);
       if (!opponent) return null;
       const startEnergyA = job.startEnergyA || 0, startEnergyB = job.startEnergyB || 0;
       const leftKey = "A|" + window.PvPeakTeamBuilderAnalysis.memberSignature(job.member) + "|" + startEnergyA;
@@ -19496,7 +19549,7 @@
         teamBuilderPreparedCombatants.set(leftKey, combatant);
       }
       if (!teamBuilderPreparedCombatants.has(rightKey)) {
-        const combatant = job.opponentMember ? createTeamBuilderCombatant(job.opponentMember, "B") : createMetaCombatant(opponent, "B");
+        const combatant = job.opponentMember ? createTeamBuilderCombatant(job.opponentMember, "B") : teamBuilderMetaCombatant(job.opponentId, opponent);
         combatant.energy = startEnergyB;
         teamBuilderPreparedCombatants.set(rightKey, combatant);
       }
@@ -19791,7 +19844,7 @@
       const pokemon = member && findPokemon(member.pokemonId);
       const visual = teamBuilderResultVisual(result);
       const category = teamBuilderResultCategory(visual);
-      const accessible = `${pokemon?.name || `Team slot ${slot + 1}`} versus ${findPokemon(opponentId)?.name || opponentId}: ${category}, battle rating ${result.score}`;
+      const accessible = `${pokemon?.name || `Team slot ${slot + 1}`} versus ${teamBuilderMetaOpponentLabel(opponentId)}: ${category}, battle rating ${result.score}`;
       const mark = teamBuilderResultMarkHtml(visual);
       const launchLabel = `${accessible}. Opens Battle simulation in a new tab.`;
       if (mobile) return `<button class="team-mobile-matchup result-${visual.state}" type="button" data-team-matchup-slot="${slot}" data-team-matchup-opponent="${escapeHtml(opponentId)}" aria-label="${escapeHtml(launchLabel)}"><img data-team-mobile-slot-sprite="${slot}" alt=""><span><strong>${escapeHtml(pokemon?.name || `Slot ${slot + 1}`)}</strong><span class="team-mobile-result-line">${mark}</span></span></button>`;
@@ -19801,7 +19854,7 @@
 
     function teamBuilderThreatFilteredGroups() {
       const searched = teamBuilderThreatGroups.filter(group => {
-        const name = findPokemon(group.opponentId)?.name || group.opponentId;
+        const name = teamBuilderMetaOpponentLabel(group.opponentId);
         if (teamBuilderThreatSearch && !name.toLocaleLowerCase().includes(teamBuilderThreatSearch)) return false;
         const summary = group.threatSummary;
         if (!summary || teamBuilderThreatFilter === "all") return true;
@@ -19861,7 +19914,6 @@
       }).join("");
       let previousAnswerCount = null;
       const rows = groups.map((group, row) => {
-        const opponent = findPokemon(group.opponentId);
         const summary = options.showThreatSummary ? group.threatSummary : null;
         const detail = summary ? `Average ${summary.averageScore}` : options.showThreatSummary ? "Preparing…" : "";
         const rank = options.showThreatSummary ? teamBuilderThreatGroups.findIndex(item => item.opponentId === group.opponentId) + 1 : row + 1;
@@ -19872,7 +19924,7 @@
         if (options.showThreatSummary) previousAnswerCount = answerCount;
         const answerText = summary ? `${summary.answerCount}/${summary.teamSize}` : "—";
         const cells = teamEntries.map(({ slot }) => `<td data-team-coverage-column="${slot}">${teamBuilderCoverageCell(group.cells[slot], slot, group.opponentId)}</td>`).join("");
-        return `${divider}<tr><th scope="row"><div class="team-coverage-opponent"><span class="team-coverage-opponent-sprite"><b class="team-coverage-rank">${rank}</b><img data-team-coverage-${spritePrefix}-opponent-sprite="${row}" alt=""></span><span class="team-coverage-opponent-copy" title="${escapeHtml(`${opponent?.name || group.opponentId}${detail ? ` · ${detail}` : ""}`)}"><strong>${escapeHtml(opponent?.name || group.opponentId)}</strong>${detail ? `<small>${escapeHtml(detail)}</small>` : ""}</span>${options.showThreatSummary ? `<b class="team-coverage-answer-count" aria-label="${answerText} answers">${answerText}</b>` : ""}</div></th>${cells}</tr>`;
+        return `${divider}<tr><th scope="row"><div class="team-coverage-opponent"><span class="team-coverage-opponent-sprite"><b class="team-coverage-rank">${rank}</b><img data-team-coverage-${spritePrefix}-opponent-sprite="${row}" alt=""></span><span class="team-coverage-opponent-copy" title="${escapeHtml(`${teamBuilderMetaOpponentLabel(group.opponentId)}${detail ? ` · ${detail}` : ""}`)}"><strong>${escapeHtml(teamBuilderMetaOpponentLabel(group.opponentId))}</strong>${detail ? `<small>${escapeHtml(detail)}</small>` : ""}</span>${options.showThreatSummary ? `<b class="team-coverage-answer-count" aria-label="${answerText} answers">${answerText}</b>` : ""}</div></th>${cells}</tr>`;
       }).join("");
       const box = $(boxId);
       box.innerHTML = `<table class="team-coverage-table" style="--matrix-desktop-width:${matrixDesktopWidth}px;--matrix-mobile-width:${matrixMobileWidth}px;--matrix-team-count:${teamEntries.length}">${columns}<thead><tr><th class="team-coverage-opponent-head" scope="col">${escapeHtml(opponentHeader)}</th>${header}</tr></thead><tbody>${rows}</tbody></table>`;
@@ -19882,7 +19934,7 @@
         if (pokemon && image) setPokemonImage(image, pokemon);
       });
       groups.forEach((group, row) => {
-        const pokemon = findPokemon(group.opponentId);
+        const pokemon = teamBuilderMetaOpponent(group.opponentId);
         const image = box.querySelector(`[data-team-coverage-${spritePrefix}-opponent-sprite="${row}"]`);
         if (pokemon && image) setPokemonImage(image, pokemon);
       });
@@ -19916,12 +19968,12 @@
       if (threatMode) teamBuilderThreatMobileOpponentIndex = index;
       else teamBuilderMobileOpponentIndex = index;
       const group = resolvedGroups[index];
-      const opponent = findPokemon(group.opponentId);
+      const opponent = teamBuilderMetaOpponent(group.opponentId);
       const opponentId = threatMode ? "teamBuilderThreatMobileOpponent" : "teamBuilderMobileOpponent";
       const spriteId = threatMode ? "teamBuilderThreatMobileOpponentSprite" : "teamBuilderMobileOpponentSprite";
       const boxId = threatMode ? "teamBuilderThreatMobileMatchups" : "teamBuilderMobileMatchups";
       const summary = threatMode ? group.threatSummary : null;
-      $(opponentId).innerHTML = `<img id="${spriteId}" alt=""><span><strong>${escapeHtml(opponent?.name || group.opponentId)}</strong><small>${summary ? `${summary.answerCount}/${summary.teamSize} answers · ` : ""}${index + 1} of ${resolvedGroups.length} ${threatMode ? "ranked threats" : "meta opponents"}</small>${summary ? `<em class="team-mobile-answer-group">${escapeHtml(teamBuilderAnswerGroupLabel(summary.answerCount))}</em>` : ""}</span>`;
+      $(opponentId).innerHTML = `<img id="${spriteId}" alt=""><span><strong>${escapeHtml(teamBuilderMetaOpponentLabel(group.opponentId))}</strong><small>${summary ? `${summary.answerCount}/${summary.teamSize} answers · ` : ""}${index + 1} of ${resolvedGroups.length} ${threatMode ? "ranked threats" : "meta opponents"}</small>${summary ? `<em class="team-mobile-answer-group">${escapeHtml(teamBuilderAnswerGroupLabel(summary.answerCount))}</em>` : ""}</span>`;
       if (opponent) setPokemonImage($(spriteId), opponent);
       const box = $(boxId);
       const activeEntries = teamBuilderCoverageRoster().map((member, slot) => member ? { member, slot } : null).filter(Boolean);
@@ -19945,14 +19997,13 @@
     }
 
     function teamBuilderInsightRow(summary, listName, index, covered = false) {
-      const opponent = findPokemon(summary.opponentId);
       const answers = teamBuilderAnswerNames(summary);
       const answerText = answers.length ? `Answers: ${answers.join(", ")}` : "No favorable matchup";
       const detail = covered ? `${answerText} · Avg ${summary.averageScore}` : `${answerText} · ${summary.hardLossCount} hard losses · Avg ${summary.averageScore}`;
       const color = covered ? "#2f8e62" : teamBuilderSeverityColor(summary.severityLabel);
       const metric = covered ? `${summary.answerCount}/${summary.teamSize}` : String(summary.severity);
       const metricLabel = covered ? "Answers" : summary.severityLabel;
-      return `<div class="team-insight-row" style="--insight-color:${color}"><img data-team-insight-sprite="${listName}-${index}" alt=""><div class="team-insight-copy"><strong>${escapeHtml(opponent?.name || summary.opponentId)}</strong><span title="${escapeHtml(detail)}">${escapeHtml(detail)}</span></div><div class="team-insight-metric"><strong>${metric}</strong><small>${escapeHtml(metricLabel)}</small></div></div>`;
+      return `<div class="team-insight-row" style="--insight-color:${color}"><img data-team-insight-sprite="${listName}-${index}" alt=""><div class="team-insight-copy"><strong>${escapeHtml(teamBuilderMetaOpponentLabel(summary.opponentId))}</strong><span title="${escapeHtml(detail)}">${escapeHtml(detail)}</span></div><div class="team-insight-metric"><strong>${metric}</strong><small>${escapeHtml(metricLabel)}</small></div></div>`;
     }
 
     function renderTeamBuilderInsights(groups, insights) {
@@ -19967,12 +20018,12 @@
       $("teamBuilderThreatList").innerHTML = threats.map((summary, index) => teamBuilderInsightRow(summary, "threat", index)).join("");
       $("teamBuilderCoveredList").innerHTML = covered.map((summary, index) => teamBuilderInsightRow(summary, "covered", index, true)).join("");
       threats.forEach((summary, index) => {
-        const pokemon = findPokemon(summary.opponentId);
+        const pokemon = teamBuilderMetaOpponent(summary.opponentId);
         const image = section.querySelector(`[data-team-insight-sprite="threat-${index}"]`);
         if (pokemon && image) setPokemonImage(image, pokemon);
       });
       covered.forEach((summary, index) => {
-        const pokemon = findPokemon(summary.opponentId);
+        const pokemon = teamBuilderMetaOpponent(summary.opponentId);
         const image = section.querySelector(`[data-team-insight-sprite="covered-${index}"]`);
         if (pokemon && image) setPokemonImage(image, pokemon);
       });
@@ -19991,13 +20042,13 @@
         const second = findPokemon(teamBuilderState.team[core.slots[1]]?.pokemonId);
         const firstName = first?.name || `Slot ${core.slots[0] + 1}`;
         const secondName = second?.name || `Slot ${core.slots[1] + 1}`;
-        const opponentNames = core.opponents.slice(0, 3).map(item => findPokemon(item.opponentId)?.name || item.opponentId);
+        const opponentNames = core.opponents.slice(0, 3).map(item => teamBuilderMetaOpponentLabel(item.opponentId));
         const extra = core.opponents.length > opponentNames.length ? ` +${core.opponents.length - opponentNames.length}` : "";
         const detail = kind === "weak" ? `Avg ${core.averageLossScore}` : `${core.sharedWinCount} shared wins`;
         const metric = kind === "weak" ? core.sharedLossCount : `${core.coverageCount}/${analysis.completedOpponents}`;
         const metricLabel = kind === "weak" ? "Shared losses" : "Covered";
         const opponents = core.opponents.map(item => {
-          const name = findPokemon(item.opponentId)?.name || item.opponentId;
+          const name = teamBuilderMetaOpponentLabel(item.opponentId);
           const outcome = kind === "weak" ? `Avg ${item.averageScore}` : item.sharedWin ? "Both win" : `${item.firstScore > 500 ? firstName : secondName} wins`;
           return `<li><span>${escapeHtml(name)}</span><small>${escapeHtml(outcome)}</small></li>`;
         }).join("");
@@ -20071,11 +20122,7 @@
     function prepareTeamBuilderFinalSlotPlan() {
       teamBuilderFinalSlotTargetGroups = teamBuilderFinalSlotPriorityGroups();
       const opponentIds = teamBuilderFinalSlotTargetGroups.map(group => group.opponentId);
-      const opponentSignatures = {};
-      opponentIds.forEach(id => {
-        const opponent = findPokemon(id);
-        if (opponent) opponentSignatures[id] = matrixCombatantSignature(createMetaCombatant(opponent, "B"));
-      });
+      const opponentSignatures = teamBuilderMetaSignatures(opponentIds);
       teamBuilderFinalSlotCandidates.clear();
       const jobs = [];
       const limit = teamBuilderCup ? teamBuilderCupCandidateLimit(opponentIds.length) : undefined;
@@ -20298,13 +20345,13 @@
       renderTeamBuilderReplacementMembers(teamBuilderState.team);
       const threats = $("teamBuilderReplacementThreats");
       threats.innerHTML = availableThreats.map((summary, index) => {
-        const pokemon = findPokemon(summary.opponentId);
+        const pokemon = teamBuilderMetaOpponent(summary.opponentId);
         const selected = teamBuilderReplacementTargets.includes(summary.opponentId);
         const button = `<button class="team-replacement-threat" type="button" data-team-replacement-threat="${escapeHtml(summary.opponentId)}" aria-pressed="${selected}"><img data-team-replacement-threat-sprite="${index}" alt=""><span>${escapeHtml(pokemon?.name || summary.opponentId)}</span><small>${summary.isCustom ? "Custom" : summary.severity}</small></button>`;
         return summary.isCustom ? `<div class="team-replacement-custom-threat">${button}<button class="team-replacement-remove" type="button" data-team-replacement-remove="${escapeHtml(summary.opponentId)}" aria-label="Remove ${escapeHtml(pokemon?.name || summary.opponentId)}">&times;</button></div>` : button;
       }).join("");
       availableThreats.forEach((summary, index) => {
-        const pokemon = findPokemon(summary.opponentId);
+        const pokemon = teamBuilderMetaOpponent(summary.opponentId);
         const image = threats.querySelector(`[data-team-replacement-threat-sprite="${index}"]`);
         if (pokemon && image) setPokemonImage(image, pokemon);
       });
@@ -20460,11 +20507,7 @@
     function prepareTeamBuilderReplacementPlan() {
       const opponentIds = teamBuilderReplacementOpponentIds();
       const providerId = teamBuilderMetaDefinition?.providerId || teamBuilderState.analysisConfig.meta;
-      const opponentSignatures = {};
-      opponentIds.forEach(id => {
-        const opponent = findPokemon(id);
-        if (opponent) opponentSignatures[id] = matrixCombatantSignature(createMetaCombatant(opponent, "B"));
-      });
+      const opponentSignatures = teamBuilderMetaSignatures(opponentIds);
       if (teamBuilderCup) {
         const { summarizeOpponent } = window.PvPeakTeamBuilderAnalysis;
         teamBuilderCupReplacementAnswers = Object.fromEntries(teamBuilderCurrentCoverageGroups().map(group => {
@@ -20607,7 +20650,7 @@
 
     function teamBuilderCupReplacementTradeoffs(item) {
       const line = (ids, label, style) => ids.length
-        ? `<span class="cup-replacement-${style}"><b>${label}</b> · ${escapeHtml(ids.map(id => findPokemon(id)?.name || id).join(", "))}</span>` : "";
+        ? `<span class="cup-replacement-${style}"><b>${label}</b> · ${escapeHtml(ids.map(teamBuilderMetaOpponentLabel).join(", "))}</span>` : "";
       return line(item.coverageGained, "New winning answer", "gain") + line(item.coverageLost, "Lose the only answer", "loss")
         || '<span class="cup-replacement-even">Same opponents covered</span>';
     }
@@ -20782,10 +20825,9 @@
     }
 
     function renderTeamBuilderComparisonChange(item, index, listName, gain) {
-      const pokemon = findPokemon(item.opponentId);
       const color = gain ? "#2f8e62" : "#bd5260";
       const delta = `${item.bestScoreDelta > 0 ? "+" : ""}${item.bestScoreDelta}`;
-      return `<div class="team-comparison-change" style="--change-color:${color}"><img data-team-comparison-change-sprite="${listName}-${index}" alt=""><div class="team-comparison-change-copy"><strong>${escapeHtml(pokemon?.name || item.opponentId)}</strong><span>Answers ${item.answerCountA} → ${item.answerCountB} · Best ${item.bestScoreA} → ${item.bestScoreB}</span></div><b>${delta}</b></div>`;
+      return `<div class="team-comparison-change" style="--change-color:${color}"><img data-team-comparison-change-sprite="${listName}-${index}" alt=""><div class="team-comparison-change-copy"><strong>${escapeHtml(teamBuilderMetaOpponentLabel(item.opponentId))}</strong><span>Answers ${item.answerCountA} → ${item.answerCountB} · Best ${item.bestScoreA} → ${item.bestScoreB}</span></div><b>${delta}</b></div>`;
     }
 
     function renderTeamBuilderComparisonResults() {
@@ -20815,7 +20857,7 @@
       gainBox.innerHTML = gains.length ? gains.map((item, index) => renderTeamBuilderComparisonChange(item, index, "gain", true)).join("") : `<div class="team-comparison-no-change">No measurable coverage gains.</div>`;
       lossBox.innerHTML = losses.length ? losses.map((item, index) => renderTeamBuilderComparisonChange(item, index, "loss", false)).join("") : `<div class="team-comparison-no-change">No measurable coverage losses.</div>`;
       [[gains, gainBox, "gain"], [losses, lossBox, "loss"]].forEach(([items, box, name]) => items.forEach((item, index) => {
-        const pokemon = findPokemon(item.opponentId);
+        const pokemon = teamBuilderMetaOpponent(item.opponentId);
         const image = box.querySelector(`[data-team-comparison-change-sprite="${name}-${index}"]`);
         if (pokemon && image) setPokemonImage(image, pokemon);
       }));
@@ -23311,15 +23353,15 @@
       return config;
     }
 
-    function createMetaCombatant(p, trainer) {
+    function createMetaCombatant(p, trainer, customMoves = null) {
       const stats = metaStatsForPokemon(p);
-      const moves = metaMovesForPokemon(p);
+      const moves = customMoves || metaMovesForPokemon(p);
       const rank = ivRank(p, stats.ivAtk, stats.ivDef, stats.ivHp);
       return initializeCombatantForms({
         trainer,
         p: cloneMatrixPokemon(p),
         fast: cloneMatrixMove(moves.fast),
-        charged: [cloneMatrixMove(moves.charged[0]), cloneMatrixMove(moves.charged[1] || null)],
+        charged: customMoves ? moves.charged.map(cloneMatrixMove) : [cloneMatrixMove(moves.charged[0]), cloneMatrixMove(moves.charged[1] || null)],
         level: stats.level,
         cp: stats.cp,
         ivAtk: stats.ivAtk,
@@ -39304,7 +39346,7 @@
 
     if (typeof navigator !== "undefined" && typeof window !== "undefined" && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js?v=20261202-v229").catch(error => {
+        navigator.serviceWorker.register("./sw.js?v=20261202-v236").catch(error => {
           console.warn("Offline support could not be enabled.", error);
         });
       }, { once: true });

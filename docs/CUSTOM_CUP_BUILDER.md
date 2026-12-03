@@ -2,6 +2,10 @@
 
 Open **Cup Builder** from the desktop navigation or the mobile **More** menu. The editor uses the active season's roster and the application's existing Pokémon search, sprites and CP formula. The latest valid draft is saved in this browser and restored after a reload.
 
+Open **Saved cups** to name and save the current draft. The header shows the cup you are editing, and the panel shows its save status. Saved cups keep their rules and chosen opponents on this browser, and valid edits to an open saved cup are saved automatically. Use **Duplicate cup** to try changes on a copy or **New cup** to start with default rules.
+
+**Copy cup link** includes the rules, selected meta and season. The recipient can review the rules and selected opponents, choose **Open shared cup** to load it as a draft, or use **Save to library** to keep it while continuing to edit their current draft. Links created on a local preview point to that local address.
+
 ## Rules schema
 
 | Field | Type and default |
@@ -36,7 +40,11 @@ Team validation takes `{ roster: [{ pokemonId, cp }], battleSelection: [0, 2, 4]
 
 ## Analyze a custom meta in Team Builder
 
-Use **Add to meta** in the eligibility preview to choose opponents. **Add all to meta** adds the eligible results of the current search and filter, including forms beyond the displayed page. **Meta opponents** opens the selected list, which is saved with the draft. Select **Use in Team Builder**, set the shields and run **Analyze cup meta**. The coverage matrix simulates each eligible member of your roster against the selected opponents. Open a matchup cell to inspect the battle.
+Under **Cup meta**, use **Pokémon** to find eligible opponents and tap **+** to add them. **Add eligible results** adds all eligible matches of the current search and filter, including forms beyond the displayed page. **In meta** opens the saved list so you can review or remove selections. If a rule change excludes a selection, the list shows its reason and the count beside **Use in Team Builder** reflects the opponents you can use. Select **Use in Team Builder**, set the shields and run **Analyze cup meta**. Open a matchup cell to inspect the battle.
+
+In **In meta**, use **Movesets** to add up to two custom sets for an opponent. You can include the default set or turn it off. The coverage matrix and teammate searches evaluate each enabled set separately. The sets are included in saved cups and cup links.
+
+**Paste Pokémon list** accepts names separated by newlines, commas, semicolons or tabs. Review unmatched entries, duplicates, exclusions and ambiguous forms before adding eligible matches. The import merges into the current selection. **Undo** beside the meta count restores the previous selection in the current editor session, including after a bulk add, removal or **Clear meta**.
 
 **Add current Great League meta** adds only opponents from the site's current Great League field whose default builds pass the cup rules. It keeps existing opponents. Above the matrix, the coverage summary lets you filter to opponents with no winning answer or just one. It also shows which roster members won the most matchups. The summary uses completed opponent rows.
 

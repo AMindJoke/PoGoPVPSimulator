@@ -24,11 +24,14 @@ for (const asset of ["src/cup-builder/cup-rules.js", "src/ui/custom-cup-builder.
   assert.ok(worker.includes(`"./${url.slice(1)}`), `Missing offline asset ${asset}`);
 }
 for (const label of ["CP cap", "Roster size", "Battle selection size", "Allowed types", "Excluded types",
-  "Search Pokémon to allow or ban", "Search preview", "Excluded Pokémon", "Eligibility preview"]) {
+  "Search Pokémon to allow or ban", "Search Pokémon", "Excluded Pokémon", "Cup meta", "In meta"]) {
   assert.ok(controller.includes(label), `Missing label ${label}`);
 }
 assert.match(controller, /data-cup-count role="status"/);
 assert.match(controller, /data-cup-errors role="alert"/);
+assert.match(controller, /data-cup-browse aria-pressed="true" aria-controls="cupMetaResults"/);
+assert.match(controller, /id="cupActiveMeta" role="status"/);
+assert.match(controller, /class="cup-action-meta">\s*<strong[^>]+id="cupActiveMeta"[^>]*>[^<]+<\/strong>\s*<button[^>]+data-cup-undo/);
 assert.match(controller, /createCupEligibility\(readRules\(\), context\)/);
 assert.match(controller, /const DRAFT_KEY = "pvpeak-custom-cup-draft-v1"/);
 assert.doesNotMatch(controller, /simulateBattle|fetch\(/);

@@ -7,6 +7,16 @@
   // Newest releases first. Keep older entries; Home shows only the latest three.
   return [
     {
+      id: "20261202-custom-cup-movesets",
+      date: "2026-12-02",
+      category: "Custom Cup",
+      title: "Build and share a more precise cup meta",
+      changes: [
+        "Paste a list of opponents, review the matches and undo your last change. Save or duplicate cups to reuse them later.",
+        "Share your rules and meta by link. You can now test different movesets for the same opponent in one cup."
+      ]
+    },
+    {
       id: "20261202-custom-cup-team-building",
       date: "2026-12-02",
       category: "Team Builder",

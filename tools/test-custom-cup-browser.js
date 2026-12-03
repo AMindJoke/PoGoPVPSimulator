@@ -51,10 +51,13 @@ async function checkWorkspace(browser, origin, width) {
     await open();
     assert.equal(await page.locator("body").getAttribute("data-view"), "custom-cup");
     await cup.getByRole("heading", { name: "Custom Cup Builder" }).waitFor();
+    if (!mobile) {
+      assert.ok(await cup.locator(".cup-meta-panel").evaluate(panel => panel.clientWidth > panel.parentElement.clientWidth * 0.45));
+    }
     const status = cup.locator("[data-cup-count]");
     assert.match(await status.innerText(), /^[1-9]\d* of \d+ forms eligible$/);
     if (mobile) {
-      await cup.getByRole("button", { name: "Check eligibility" }).click();
+      await cup.getByRole("button", { name: "Choose meta Pokémon" }).click();
       assert.equal(await cup.locator("[data-cup-preview-heading]").evaluate(element => element === document.activeElement), true);
       await cup.getByRole("button", { name: "Back to rules" }).click();
       assert.equal(await cup.locator("[data-cup-rules-heading]").evaluate(element => element === document.activeElement), true);
@@ -73,11 +76,18 @@ async function checkWorkspace(browser, origin, width) {
     await allowedSummary.click();
     assert.equal(await waterType.isVisible(), false);
     await allowedSummary.getByText("Water", { exact: true }).waitFor();
-    const preview = cup.getByRole("list", { name: "Pokémon eligibility" });
-    const search = cup.getByLabel("Search preview");
+    const preview = cup.getByRole("list", { name: "Cup meta Pokémon" });
+    const search = cup.getByLabel("Search Pokémon", { exact: true });
+    const browse = cup.getByRole("button", { name: "Pokémon", exact: true });
+    const inMeta = cup.locator("[data-cup-show-meta]");
+    const activeCount = cup.locator("#cupActiveMeta");
     await search.fill("azumarill");
     await preview.getByText("Azumarill", { exact: true }).waitFor();
     await preview.getByRole("button", { name: "Add Azumarill to meta", exact: true }).click();
+    await activeCount.getByText("1 in meta", { exact: true }).waitFor();
+    const azumarillRow = preview.locator("li").filter({ hasText: "Azumarill" });
+    assert.equal(await azumarillRow.getByRole("img", { name: "Water", exact: true }).locator("svg").count(), 1);
+    await azumarillRow.getByRole("button", { name: "Remove Azumarill from meta", exact: true }).getByText("✓").waitFor();
     assert.match(await status.innerText(), /^1 match · /);
     await excludedSummary.click();
     const fairyType = cup.getByRole("group", { name: "Excluded types", exact: true }).getByRole("checkbox", { name: "Fairy", exact: true });
@@ -95,11 +105,22 @@ async function checkWorkspace(browser, origin, width) {
     await cup.getByLabel("Show", { exact: true }).selectOption("eligible");
     await search.fill("blastoise");
     await preview.getByRole("button", { name: "Add Blastoise to meta", exact: true }).click();
-    await cup.getByRole("button", { name: "Meta opponents (2)", exact: true }).click();
+    await inMeta.click();
+    assert.equal(await inMeta.getAttribute("aria-pressed"), "true");
+    assert.equal(await cup.getByLabel("Show", { exact: true }).isVisible(), false);
     assert.equal(await preview.locator("li").count(), 2);
     await search.fill("azumarill");
+    assert.equal(await preview.locator("li").count(), 1);
+    await browse.click();
+    assert.equal(await search.inputValue(), "blastoise");
+    await inMeta.click();
+    assert.equal(await search.inputValue(), "azumarill");
     await cup.getByLabel("Search Pokémon to allow or ban").fill("azumarill");
     await cup.getByRole("button", { name: "Ban Azumarill", exact: true }).click();
+    await activeCount.getByText("1 in meta", { exact: true }).waitFor();
+    await preview.getByText(/Explicitly banned by this cup/).first().waitFor();
+    await browse.click();
+    await search.fill("azumarill");
     await cup.getByLabel("Show", { exact: true }).selectOption("excluded");
     await preview.getByText(/Explicitly banned by this cup/).first().waitFor();
     assert.ok(await cup.getByRole("list", { name: "Pokémon search results" }).locator("img").count());
@@ -108,6 +129,12 @@ async function checkWorkspace(browser, origin, width) {
     await cup.getByRole("alert").getByText(/Enter a whole CP cap/).waitFor();
     const apply = cup.getByRole("button", { name: "Use in Team Builder" });
     assert.equal(await apply.isDisabled(), true);
+    if (mobile) {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const bar = await cup.locator(".cup-action-bar").boundingBox();
+      const nav = await page.locator(".home-lab-bottom-nav").boundingBox();
+      assert.ok(bar.y >= 0 && bar.y + bar.height <= nav.y + 1, "The cup action bar stays above the mobile navigation.");
+    }
     await cup.getByLabel("CP cap", { exact: true }).fill("1500");
     await preview.getByText(/Explicitly banned by this cup/).first().waitFor();
     await page.locator(mobile ? '[data-mobile-target="home"]' : '[data-view-target="home"]').click();
@@ -228,19 +255,23 @@ async function checkWorkspace(browser, origin, width) {
     await allowedSummary.getByText("Water", { exact: true }).waitFor();
     await allowedSummary.click();
     assert.equal(await waterType.isChecked(), true);
-    await cup.getByRole("button", { name: "Meta opponents (2)", exact: true }).click();
+    await inMeta.click();
     assert.equal(await preview.locator("li").count(), 2);
     await cup.getByRole("button", { name: "Remove ban rule for Azumarill" }).waitFor();
     const seedMeta = cup.getByRole("button", { name: "Add current Great League meta", exact: true });
+    await browse.click();
     await seedMeta.click();
     await cup.getByRole("status").filter({ hasText: "Added 1 from the current Great League meta." }).waitFor();
     assert.equal(await preview.locator("li").count(), 3);
     await preview.getByRole("button", { name: "Remove Lanturn from meta", exact: true }).waitFor();
+    await browse.click();
     await seedMeta.click();
     await cup.getByRole("status").filter({ hasText: "All eligible Great League meta opponents are already selected." }).waitFor();
+    await inMeta.click();
     await preview.getByRole("button", { name: "Remove Lanturn from meta", exact: true }).click();
-    const bulkAdd = cup.getByRole("button", { name: /^Add all to meta/ });
+    const bulkAdd = cup.locator("[data-cup-add-all]");
     assert.equal(await bulkAdd.isVisible(), false);
+    await browse.click();
     await cup.getByLabel("Show", { exact: true }).selectOption("eligible");
     await search.fill("umbreon");
     assert.equal(await bulkAdd.isDisabled(), true);
@@ -251,7 +282,8 @@ async function checkWorkspace(browser, origin, width) {
     assert.ok(newOpponents > await preview.locator("li").count(), "Bulk add must cover results beyond the first page.");
     await bulkAdd.click();
     await cup.getByRole("status").filter({ hasText: `Added ${newOpponents} opponents to the meta.` }).waitFor();
-    await cup.getByRole("button", { name: `Meta opponents (${newOpponents + 2})`, exact: true }).waitFor();
+    await cup.getByRole("button", { name: `In meta (${newOpponents + 2})`, exact: true }).waitFor();
+    await activeCount.getByText(`${newOpponents + 1} in meta`, { exact: true }).waitFor();
     assert.equal(await bulkAdd.isDisabled(), true);
     const savedMeta = await page.evaluate(() => JSON.parse(localStorage.getItem("pvpeak-custom-cup-draft-v1")).metaPokemonIds);
     assert.equal(new Set(savedMeta).size, newOpponents + 2);
@@ -276,7 +308,7 @@ async function checkCupTeamComparison(browser, origin, width) {
     await cup.getByLabel("Battle format", { exact: true }).selectOption("show-6-pick-3");
     await cup.locator("summary").filter({ hasText: "Allowed types" }).click();
     await cup.getByRole("checkbox", { name: "Water", exact: true }).check();
-    const metaSearch = cup.getByLabel("Search preview");
+    const metaSearch = cup.getByLabel("Search Pokémon", { exact: true });
     for (const name of ["Azumarill", "Lapras"]) {
       await metaSearch.fill(name);
       await cup.getByRole("button", { name: `Add ${name} to meta`, exact: true }).click();
@@ -374,14 +406,203 @@ async function checkCupTeamComparison(browser, origin, width) {
   }
 }
 
+async function checkImportAndLibrary(browser, origin, width) {
+  const session = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
+  try {
+    await session.route("**/*", route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
+    const page = await session.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(origin + "/PogoPvp.html?view=custom-cup", { waitUntil: "domcontentloaded" });
+    const cup = page.locator("#customCupView");
+    const name = cup.getByLabel("Cup name", { exact: true });
+    const count = cup.locator("#cupActiveMeta");
+    await name.fill("Water roster");
+    await cup.locator("summary").filter({ hasText: "Allowed types" }).click();
+    await cup.getByRole("checkbox", { name: "Water", exact: true }).check();
+    const search = cup.getByLabel("Search Pokémon", { exact: true });
+    await search.fill("Lapras");
+    await cup.getByRole("button", { name: "Add Lapras to meta", exact: true }).click();
+    const paste = cup.getByRole("button", { name: "Paste Pokémon list", exact: true });
+    assert.equal(await paste.getAttribute("aria-expanded"), "false");
+    await paste.click();
+    assert.equal(await paste.getAttribute("aria-expanded"), "true");
+    await cup.getByLabel("Pokémon list", { exact: true }).fill("1. Azumarill\nAzumarill; Corsola, Lapras\tUmbreon\nUnknown creature");
+    await cup.getByRole("button", { name: "Review list", exact: true }).click();
+    const preview = cup.getByRole("list", { name: "Import preview" });
+    assert.equal(await preview.getByText("Already selected or repeated").count(), 2);
+    await preview.getByText("No match", { exact: true }).waitFor();
+    await preview.getByText("Has none of the allowed types.").waitFor();
+    const form = preview.getByRole("combobox", { name: "Form for Corsola", exact: true });
+    await form.getByRole("option", { name: "Corsola (Galarian)", exact: true }).waitFor({ state: "attached" });
+    await form.selectOption({ label: "Corsola" });
+    await cup.getByRole("button", { name: "Add 2 to meta", exact: true }).click();
+    await count.getByText("3 in meta", { exact: true }).waitFor();
+    await cup.getByRole("button", { name: "Undo last meta change", exact: true }).click();
+    await count.getByText("1 in meta", { exact: true }).waitFor();
+    await cup.getByRole("button", { name: "Add 2 to meta", exact: true }).click();
+    await count.getByText("3 in meta", { exact: true }).waitFor();
+    await cup.locator(".cup-library summary").click();
+    await cup.getByRole("button", { name: "Save this cup", exact: true }).click();
+    await cup.getByText("Cup saved. Changes are saved here as you edit.", { exact: true }).waitFor();
+    await cup.locator("[data-cup-current]").getByText("Water roster", { exact: true }).waitFor();
+    await cup.locator("[data-cup-save-state]").getByText("Changes are saved in this browser as you edit.", { exact: true }).waitFor();
+    await cup.getByRole("button", { name: "Duplicate cup", exact: true }).click();
+    assert.equal(await name.inputValue(), "Water roster copy");
+    await name.fill("Water alternate");
+    await cup.getByRole("button", { name: "In meta (3)", exact: true }).click();
+    await cup.getByRole("button", { name: "Clear meta", exact: true }).click();
+    await count.getByText("0 in meta", { exact: true }).waitFor();
+    const undo = cup.locator(".cup-action-bar").getByRole("button", { name: "Undo last meta change", exact: true });
+    await undo.click();
+    await count.getByText("3 in meta", { exact: true }).waitFor();
+    assert.equal(await undo.isVisible(), false);
+    await cup.getByRole("button", { name: "Remove Lapras from meta", exact: true }).click();
+    await count.getByText("2 in meta", { exact: true }).waitFor();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await count.getByText("2 in meta", { exact: true }).waitFor();
+    assert.equal(await name.inputValue(), "Water alternate");
+    await cup.locator("[data-cup-current]").getByText("Water alternate", { exact: true }).waitFor();
+    await cup.locator(".cup-library summary").click();
+    await cup.getByRole("combobox", { name: "Saved cups", exact: true }).selectOption({ label: "Water roster" });
+    await cup.getByRole("button", { name: "Open cup", exact: true }).click();
+    assert.equal(await name.inputValue(), "Water roster");
+    await count.getByText("3 in meta", { exact: true }).waitFor();
+    await cup.getByRole("button", { name: "New cup", exact: true }).click();
+    await count.getByText("0 in meta", { exact: true }).waitFor();
+    assert.equal(await name.inputValue(), "");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+    assert.deepEqual(errors, []);
+    console.log(`${width} px: paste, choose regional form, undo, save, duplicate and restore passed.`);
+  } finally {
+    await session.close();
+  }
+}
+
+async function checkCupSharing(browser, origin) {
+  const session = await browser.newContext({ serviceWorkers: "block" });
+  try {
+    await session.route("**/*", route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
+    await session.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: async value => { window.copiedCupUrl = value; } }
+      });
+    });
+    const page = await session.newPage();
+    const cupUrl = origin + "/PogoPvp.html?view=custom-cup";
+    await page.goto(cupUrl, { waitUntil: "domcontentloaded" });
+    const cup = page.locator("#customCupView");
+    const name = cup.getByLabel("Cup name", { exact: true });
+    await name.fill("Coppa Città");
+    await cup.getByLabel("Battle format", { exact: true }).selectOption("show-6-pick-3");
+    await cup.locator("summary").filter({ hasText: "Allowed types" }).click();
+    await cup.getByRole("checkbox", { name: "Water", exact: true }).check();
+    const search = cup.getByLabel("Search Pokémon", { exact: true });
+    await search.fill("Lapras");
+    await page.getByRole("button", { name: "Add Lapras to meta", exact: true }).click();
+    await page.getByRole("button", { name: "Copy cup link", exact: true }).click();
+    await page.getByText("Cup link copied.", { exact: true }).waitFor();
+    const link = new URL(await page.evaluate(() => window.copiedCupUrl));
+    assert.equal(link.searchParams.get("view"), "custom-cup");
+    assert.ok(link.searchParams.get("season"));
+    assert.match(link.hash, /^#cup=v1\./);
+
+    await name.fill("My existing draft");
+    await page.goto(link.href, { waitUntil: "domcontentloaded" });
+    const shared = page.getByRole("region", { name: "Coppa Città", exact: true });
+    await shared.getByText("Show 6 Pick 3 · CP ≤ 1500 · 1 selected opponent", { exact: true }).waitFor();
+    await shared.getByText(/Any of: Water/).waitFor();
+    await shared.getByText("Selected opponents", { exact: true }).click();
+    await shared.getByText("Lapras", { exact: true }).waitFor();
+    const saveShared = shared.getByRole("button", { name: "Save to library", exact: true });
+    await saveShared.click();
+    await shared.getByText("Cup added to your library.", { exact: true }).waitFor();
+    await saveShared.click();
+    await shared.getByText("This cup is already in your library.", { exact: true }).waitFor();
+    assert.equal(await cup.locator("[data-cup-library-count]").innerText(), "1");
+    assert.equal(await name.inputValue(), "My existing draft");
+    page.once("dialog", dialog => dialog.accept());
+    await shared.getByRole("button", { name: "Open shared cup", exact: true }).click();
+    assert.equal(await name.inputValue(), "Coppa Città");
+    assert.equal(await page.getByLabel("Roster size", { exact: true }).inputValue(), "6");
+    await page.getByRole("button", { name: "In meta (1)", exact: true }).click();
+    await page.getByRole("button", { name: "Remove Lapras from meta", exact: true }).waitFor();
+    assert.equal(new URL(page.url()).hash, "");
+    await page.goto(cupUrl + "#cup=v1.invalid", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Could not open this cup link", exact: true }).waitFor();
+    assert.equal(await name.inputValue(), "Coppa Città");
+    console.log("Cup link copied and opened with rules, season and meta; the existing draft survived preview and invalid data.");
+  } finally {
+    await session.close();
+  }
+}
+
+async function checkCupMovesets(browser, origin) {
+  const session = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block" });
+  try {
+    await session.route("**/*", route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
+    const page = await session.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(origin + "/PogoPvp.html?view=custom-cup", { waitUntil: "domcontentloaded" });
+    const cup = page.locator("#customCupView");
+    const search = cup.getByLabel("Search Pokémon", { exact: true });
+    await search.fill("Dunsparce");
+    await cup.getByRole("button", { name: "Add Dunsparce to meta", exact: true }).click();
+    await cup.getByRole("button", { name: "In meta (1)", exact: true }).click();
+    const edit = cup.getByRole("button", { name: "Movesets for Dunsparce", exact: true });
+    await edit.click();
+    assert.deepEqual(errors, []);
+    const editor = cup.locator("[data-cup-movesets]");
+    await editor.waitFor({ timeout: 5000 });
+    const fast = editor.getByLabel("Fast move", { exact: true });
+    await page.setViewportSize({ width: 390, height: 900 });
+    assert.equal(await fast.isVisible(), true);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+    const customFast = await fast.inputValue() === "ASTONISH" ? "ROLLOUT" : "ASTONISH";
+    await fast.selectOption(customFast);
+    await editor.getByRole("button", { name: "Add moveset", exact: true }).click();
+    await editor.getByRole("button", { name: "Remove custom moveset 1", exact: true }).waitFor();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await editor.getByRole("button", { name: "Done", exact: true }).click();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await cup.getByRole("button", { name: "In meta (1)", exact: true }).click();
+    await edit.click();
+    await editor.getByRole("button", { name: "Remove custom moveset 1", exact: true }).waitFor();
+    await cup.getByRole("button", { name: "Use in Team Builder", exact: true }).click();
+    await page.locator('#teamBuilderRoster [data-team-add="0"]').click();
+    const picker = page.getByRole("dialog", { name: /Add Pokemon/ });
+    await picker.getByRole("searchbox", { name: "Search Pokemon" }).fill("azumarill");
+    await picker.locator('[data-pokemon-id="azumarill"]').click();
+    await page.getByRole("button", { name: "Find next member", exact: true }).click();
+    await page.locator("#teamBuilderFinalSlotResultsCopy").getByText(/compared across 2 cup opponents/).waitFor({ timeout: 60000 });
+    const coverage = page.locator("#teamBuilderCoverageDesktop tbody");
+    assert.equal(await coverage.locator("tr").count(), 2);
+    const openBattle = coverage.locator(`[data-team-matchup-opponent^="dunsparce:${customFast}:"]`);
+    const [battle] = await Promise.all([page.waitForEvent("popup"), openBattle.click()]);
+    await battle.waitForURL(/tbBattle=/);
+    const token = new URL(battle.url()).searchParams.get("tbBattle");
+    const payload = JSON.parse(Buffer.from(token, "base64url").toString("utf8"));
+    assert.equal(payload.right.pokemonId, "dunsparce");
+    assert.equal(payload.right.fastMoveId, customFast);
+    assert.deepEqual(errors, []);
+    console.log("Cup coverage and suggestions used both Dunsparce movesets, and Battle opened the correct custom set.");
+  } finally {
+    await session.close();
+  }
+}
+
 async function main() {
   await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
   let browser;
   try {
     browser = await chromium.launch({ channel: "msedge", headless: true });
     const origin = `http://127.0.0.1:${server.address().port}`;
+    await checkCupMovesets(browser, origin);
+    await checkCupSharing(browser, origin);
     for (const width of [360, 390, 901, 1440]) await checkWorkspace(browser, origin, width);
     for (const width of [390, 1440]) await checkCupTeamComparison(browser, origin, width);
+    for (const width of [390, 1440]) await checkImportAndLibrary(browser, origin, width);
     const fileSession = await browser.newContext();
     try {
       await fileSession.route(/^https?:\/\//, route => route.abort());
