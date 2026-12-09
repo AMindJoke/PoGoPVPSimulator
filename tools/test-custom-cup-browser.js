@@ -550,12 +550,19 @@ async function checkCupMovesets(browser, origin) {
     await search.fill("Dunsparce");
     await cup.getByRole("button", { name: "Add Dunsparce to meta", exact: true }).click();
     await cup.getByRole("button", { name: "In meta (1)", exact: true }).click();
-    const edit = cup.getByRole("button", { name: "Movesets for Dunsparce", exact: true });
+    const ranking = cup.getByRole("region", { name: "Cup ranking" });
+    await ranking.getByRole("button", { name: "Generate ranking" }).click();
+    await ranking.getByText("Add at least two eligible Pokémon or movesets to generate a ranking.").waitFor();
+    const edit = cup.getByRole("button", { name: "Edit movesets for Dunsparce", exact: true });
+    await cup.locator(".cup-meta-moveset").filter({ hasText: /^Default · .+ \/ .+/ }).waitFor();
     await edit.click();
     assert.deepEqual(errors, []);
     const editor = cup.locator("[data-cup-movesets]");
     await editor.waitFor({ timeout: 5000 });
+    await editor.getByText("Default moveset in use", { exact: true }).waitFor();
     const fast = editor.getByLabel("Fast move", { exact: true });
+    await fast.waitFor({ state: "hidden" });
+    await editor.getByText("Add alternative moveset", { exact: true }).click();
     await page.setViewportSize({ width: 390, height: 900 });
     assert.equal(await fast.isVisible(), true);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
@@ -567,6 +574,11 @@ async function checkCupMovesets(browser, origin) {
     await editor.getByRole("button", { name: "Done", exact: true }).click();
     await page.reload({ waitUntil: "domcontentloaded" });
     await cup.getByRole("button", { name: "In meta (1)", exact: true }).click();
+    await ranking.getByRole("button", { name: "Generate ranking" }).click();
+    await ranking.getByText("Ranking ready · 2 movesets").waitFor();
+    const rankingResults = cup.getByRole("region", { name: "Cup ranking results", exact: true });
+    assert.deepEqual(await rankingResults.locator("tbody th strong").allTextContents(), ["Dunsparce", "Dunsparce"]);
+    assert.notEqual(...await rankingResults.locator("tbody th small").allTextContents());
     await edit.click();
     await editor.getByRole("button", { name: "Remove custom moveset 1", exact: true }).waitFor();
     await cup.getByRole("button", { name: "Use in Team Builder", exact: true }).click();
@@ -604,25 +616,37 @@ async function checkCupRanking(browser, origin) {
       await cup.getByRole("button", { name: `Add ${name} to meta`, exact: true }).click();
     }
     await cup.getByRole("button", { name: "In meta (3)", exact: true }).click();
+    assert.equal(await cup.locator(".cup-meta-moveset").filter({ hasText: /^Default · .+ \/ .+/ }).count(), 3);
     const ranking = cup.getByRole("region", { name: "Cup ranking" });
     const generate = ranking.getByRole("button", { name: "Generate ranking" });
     await generate.click();
     await ranking.getByText("Ranking ready · 3 movesets").waitFor();
-    const scores = await ranking.locator("tbody tr").evaluateAll(rows => rows.map(row => ({
+    const rankingResults = cup.getByRole("region", { name: "Cup ranking results", exact: true });
+    const scores = await rankingResults.locator("tbody tr").evaluateAll(rows => rows.map(row => ({
       name: row.querySelector("th strong").textContent,
+      sprite: row.querySelector("img").dataset.cupSprite,
       rating: Number(row.querySelector("td:last-child strong").textContent),
       record: row.querySelector("td:last-child small").textContent.match(/\d+/g).map(Number)
     })));
     assert.deepEqual(scores.map(row => row.name).sort(), ["Azumarill", "Dunsparce", "Talonflame"]);
+    assert.deepEqual(scores.map(row => row.sprite).sort(), ["azumarill", "dunsparce", "talonflame"]);
     assert.ok(scores.every((row, i) => row.record.reduce((a, b) => a + b) === 2 &&
       (!i || scores[i - 1].rating >= row.rating)));
     assert.equal(scores.reduce((sum, row) => sum + row.record[0] - row.record[1], 0), 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const resultsBox = await rankingResults.boundingBox();
+    const layoutBox = await cup.locator(".cup-layout").boundingBox();
+    assert.ok(Math.abs(resultsBox.width - layoutBox.width) <= 1);
+    await ranking.getByRole("button", { name: "View ranking", exact: true }).click();
+    assert.equal(await page.evaluate(() => document.activeElement.id), "cupRankingResultsHeading");
+    await page.setViewportSize({ width: 390, height: 900 });
     await ranking.getByRole("combobox", { name: "Shields" }).selectOption("2");
-    await ranking.getByRole("table").waitFor({ state: "hidden" });
+    await rankingResults.waitFor({ state: "hidden" });
     await generate.click();
-    await ranking.getByText("2–2 shields · Even energy · Average battle rating").waitFor();
+    await rankingResults.getByText("2–2 shields · Even energy · Average battle rating").waitFor();
     await cup.getByRole("button", { name: "Remove Talonflame from meta", exact: true }).click();
-    await ranking.getByRole("table").waitFor({ state: "hidden" });
+    await rankingResults.waitFor({ state: "hidden" });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     console.log("Cup ranking compares only the selected meta and invalidates on shields or roster edits.");
   } finally { await session.close(); }

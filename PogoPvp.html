@@ -31,8 +31,8 @@
   <script src="data/seasons/season-catalog.js?v=20261202-daydream-live"></script>
   <script src="src/season/season-context.js?v=20261202-daydream-live"></script>
   <script src="src/cup-builder/cup-rules.js?v=20261202-cup4"></script>
-  <script src="src/ui/custom-cup-builder.js?v=20261209-ranking1"></script>
-  <link rel="stylesheet" href="src/ui/custom-cup-builder.css?v=20261209-ranking1">
+  <script src="src/ui/custom-cup-builder.js?v=20261209-ranking-layout"></script>
+  <link rel="stylesheet" href="src/ui/custom-cup-builder.css?v=20261209-ranking-layout">
   <script src="src/performance/perf-debug.js"></script>
   <script src="src/iv-optimization.js"></script>
   <script src="src/reliability/battle-reliability.js?v=20261104-planner-v52"></script>
@@ -18350,6 +18350,7 @@
 
     const supportedAppViews = new Set(["home", "simulator", "scenario-review", "meta", "analysis", "team-builder", "fast-count-trainer", "compendium", "custom-cup"]);
     let customCupBuilder = null;
+    const CUSTOM_CUP_RANKING_LIMIT = 500;
 
     function openCustomCupBuilder() {
       if (customCupBuilder) { customCupBuilder.showSharedCup(); return; }
@@ -18419,6 +18420,7 @@
           };
         },
         rankMeta: generateCustomCupRanking,
+        rankingLimit: CUSTOM_CUP_RANKING_LIMIT,
         onUseInTeamBuilder: window.PvPeakTeamBuilder ? (eligibility, opponents, skipped, movesets) => {
           cancelTeamBuilderAnalysis(false);
           resetTeamBuilderReplacementEvaluation();
@@ -18491,7 +18493,13 @@
     async function generateCustomCupRanking(snapshot, shields, { signal, onProgress }) {
       const { opponents, variants } = resolveCustomCupVariants(snapshot.opponents, 0, snapshot.movesets);
       if (opponents.length < 2) throw new Error("Add at least two eligible Pokémon or movesets to generate a ranking.");
-      if (opponents.length > 50) throw new Error("Choose up to 50 eligible movesets. Each enabled variant counts separately.");
+      if (opponents.length > CUSTOM_CUP_RANKING_LIMIT) {
+        throw new Error(`${opponents.length} active movesets. Choose up to ${CUSTOM_CUP_RANKING_LIMIT} for the ranking.`);
+      }
+      const total = opponents.length * (opponents.length - 1) / 2;
+      onProgress(0, total);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      signal.throwIfAborted();
       const entries = opponents.map(id => {
         const variant = variants.get(id);
         const pokemon = findPokemon(variant?.pokemonId || id);
@@ -18500,64 +18508,94 @@
           : null;
         const combatant = createMetaCombatant(pokemon, "A", moves);
         return {
-          name: pokemon.name,
+          pokemonId: pokemon.id, name: pokemon.name,
           moves: [combatant.fast, ...combatant.charged].filter(Boolean).map(move => move.name),
-          combatant, total: 0, wins: 0, losses: 0, draws: 0
+          left: combatant, right: { ...combatant, trainer: "B" }, total: 0, wins: 0, losses: 0, draws: 0
         };
       });
-      signal.throwIfAborted();
-      const source = matrixComputeWorkerSourceCache || (matrixComputeWorkerSourceCache = buildMatrixComputeWorkerSource());
-      const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
-      let worker;
-      try { worker = new Worker(url); }
-      finally { URL.revokeObjectURL(url); }
-      const total = entries.length * (entries.length - 1) / 2;
-      let completed = 0;
-      function simulate(a, b) {
-        return new Promise((resolve, reject) => {
-          const timer = setTimeout(() => finish(reject, new Error("A matchup timed out. Try again with a smaller pool.")), 15000);
-          const abort = () => finish(reject, signal.reason);
-          function finish(settle, value) {
-            clearTimeout(timer);
-            signal.removeEventListener("abort", abort);
-            settle(value);
-          }
-          worker.onmessage = ({ data }) => {
-            const score = data.result?.score;
-            if (data.type === "matrixCellResult" && Number.isFinite(score)) finish(resolve, score);
-            else finish(reject, new Error("A matchup could not be calculated. Try generating the ranking again."));
-          };
-          worker.onerror = () => finish(reject, new Error("The battle engine could not start."));
-          signal.addEventListener("abort", abort, { once: true });
-          try {
-            signal.throwIfAborted();
-            worker.postMessage({
-              source: "custom-cup-meta", includeSwing: false, aShields: shields, bShields: shields,
-              config: { left: a.combatant, right: { ...b.combatant, trainer: "B" }, startEnergyA: 0, startEnergyB: 0 }
-            });
-          } catch (error) { finish(reject, error); }
-        });
-      }
-      try {
-        onProgress(0, total);
+      const pending = new Map();
+      function* jobs() {
+        let id = 0;
         for (const [index, a] of entries.entries()) {
           for (let j = index + 1; j < entries.length; j++) {
             const b = entries[j];
-            // Average both sides so the draft's list order cannot favor a Pokemon.
-            const score = ((await simulate(a, b)) + 1000 - (await simulate(b, a))) / 2;
-            a.total += score;
-            b.total += 1000 - score;
-            if (score > 500) { a.wins++; b.losses++; }
-            else if (score < 500) { a.losses++; b.wins++; }
-            else { a.draws++; b.draws++; }
-            if (++completed % 10 === 0 || completed === total) onProgress(completed, total);
+            const pair = { a, b, scores: [] };
+            const common = { source: "custom-cup-meta", includeSwing: false, aShields: shields, bShields: shields };
+            pending.set(++id, { pair, direction: 0 });
+            yield { ...common, id, key: id, config: { left: a.left, right: b.right } };
+            pending.set(++id, { pair, direction: 1 });
+            yield { ...common, id, key: id, config: { left: b.left, right: a.right } };
           }
         }
-        return entries.map(({ name, moves, total, wins, losses, draws }) => ({
-          name, moves, rating: Math.round(total / (entries.length - 1)), wins, losses, draws
-        })).sort((a, b) => b.rating - a.rating || b.wins - a.wins || a.name.localeCompare(b.name) ||
-          a.moves.join("/").localeCompare(b.moves.join("/")));
-      } finally { worker.terminate(); }
+      }
+
+      const api = window.PvPeakSimulationWorkerPool;
+      const source = matrixComputeWorkerSourceCache || (matrixComputeWorkerSourceCache = buildMatrixComputeWorkerSource());
+      const url = URL.createObjectURL(new Blob([api.batchWorkerSource(source)], { type: "text/javascript" }));
+      try {
+        await new Promise((resolve, reject) => {
+          let completed = 0;
+          let lastUpdate = 0;
+          const iterator = jobs();
+          const abort = () => finish(reject, signal.reason);
+          const pool = api.createPool({
+            size: Math.min(total, api.workerLimit({ cores: navigator.hardwareConcurrency,
+              memory: navigator.deviceMemory, mobile: matchMedia("(pointer: coarse)").matches })),
+            createWorker: () => new Worker(url),
+            timeoutMs: 20000,
+            onResult: message => {
+              const { pair, direction } = pending.get(message.id);
+              pending.delete(message.id);
+              if (!Number.isFinite(message.result?.score)) {
+                finish(reject, new Error(`Could not compare ${pair.a.name} and ${pair.b.name}. Generate the ranking again to retry.`));
+                return;
+              }
+              pair.scores[direction] = message.result.score;
+              if (pair.scores[0] !== undefined && pair.scores[1] !== undefined) {
+                const { a, b, scores } = pair;
+                // Average both sides so the draft's list order cannot favor a Pokemon.
+                const score = (scores[0] + 1000 - scores[1]) / 2;
+                a.total += score;
+                b.total += 1000 - score;
+                if (score > 500) { a.wins++; b.losses++; }
+                else if (score < 500) { a.losses++; b.wins++; }
+                else { a.draws++; b.draws++; }
+                completed++;
+                if (performance.now() - lastUpdate >= 250 || completed === total) {
+                  lastUpdate = performance.now();
+                  onProgress(completed, total);
+                }
+                if (completed === total) { finish(resolve); return; }
+              }
+              dispatch();
+            },
+            onFailure: () => finish(reject, new Error("The battle engine stopped responding. Generate the ranking again to retry."))
+          });
+          function finish(settle, value) {
+            signal.removeEventListener("abort", abort);
+            pool.dispose();
+            settle(value);
+          }
+          function dispatch() {
+            while (pool.available()) {
+              const batch = [];
+              for (let i = 0; i < 12; i++) {
+                const job = iterator.next();
+                if (job.done) break;
+                batch.push(job.value);
+              }
+              if (!batch.length || !pool.dispatch(batch)) return;
+            }
+          }
+          if (!pool.alive()) { finish(reject, new Error("The battle engine could not start in this browser.")); return; }
+          signal.addEventListener("abort", abort, { once: true });
+          dispatch();
+        });
+      } finally { URL.revokeObjectURL(url); }
+      return entries.map(({ pokemonId, name, moves, total, wins, losses, draws }) => ({
+        pokemonId, name, moves, rating: Math.round(total / (entries.length - 1)), wins, losses, draws
+      })).sort((a, b) => b.rating - a.rating || b.wins - a.wins || a.name.localeCompare(b.name) ||
+        a.moves.join("/").localeCompare(b.moves.join("/")));
     }
 
     function readAppViewFromLocation(locationLike = window.location) {
@@ -39424,7 +39462,7 @@
 
     if (typeof navigator !== "undefined" && typeof window !== "undefined" && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js?v=20261209-v245").catch(error => {
+        navigator.serviceWorker.register("./sw.js?v=20261209-v251").catch(error => {
           console.warn("Offline support could not be enabled.", error);
         });
       }, { once: true });

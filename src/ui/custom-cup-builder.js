@@ -132,12 +132,13 @@
             <h4 id="cupRankingHeading">Cup ranking</h4>
             <div class="cup-ranking-actions">
               <label>Shields<select data-cup-ranking-shields><option value="0">0–0</option><option value="1" selected>1–1</option><option value="2">2–2</option></select></label>
-              <button type="button" data-cup-generate-ranking>Generate ranking</button>
+              <button type="button" data-cup-generate-ranking aria-describedby="cupRankingStatus">Generate ranking</button>
               <button type="button" class="secondary" data-cup-cancel-ranking hidden>Cancel</button>
+              <button type="button" class="secondary" data-cup-view-ranking aria-controls="cupRankingResults" hidden>View ranking</button>
             </div>
-            <p class="cup-ranking-help">Compare up to 50 selected movesets against each other.</p>
-            <p data-cup-ranking-status role="status"></p>
-            <div data-cup-ranking-results role="region" aria-label="Cup ranking results" tabindex="0" hidden></div>
+            <p class="cup-ranking-help">Default movesets are included automatically. Compare up to ${escape(options.rankingLimit || "")} active movesets.</p>
+            <progress data-cup-ranking-progress aria-label="Ranking progress" hidden></progress>
+            <p id="cupRankingStatus" data-cup-ranking-status role="status"></p>
           </section>
           <div id="cupMetaResults" class="cup-meta-results">
             <div class="cup-fields cup-meta-filters">
@@ -158,6 +159,10 @@
           </div>
         </section>
       </div>
+      <section id="cupRankingResults" class="cup-panel cup-ranking-results" aria-labelledby="cupRankingResultsHeading" hidden>
+        <h3 id="cupRankingResultsHeading" tabindex="-1">Cup ranking results</h3>
+        <div class="cup-ranking-table-scroll" data-cup-ranking-table role="region" aria-label="Ranked Pokémon and movesets" tabindex="0"></div>
+      </section>
       <footer class="cup-action-bar">
         <div class="cup-action-meta">
           <strong id="cupActiveMeta" role="status" tabindex="-1">0 in meta</strong>
@@ -173,7 +178,10 @@
     const rankingButton = get("[data-cup-generate-ranking]");
     const rankingCancel = get("[data-cup-cancel-ranking]");
     const rankingStatus = get("[data-cup-ranking-status]");
-    const rankingResults = get("[data-cup-ranking-results]");
+    const rankingProgress = get("[data-cup-ranking-progress]");
+    const rankingResults = get("#cupRankingResults");
+    const rankingTable = get("[data-cup-ranking-table]");
+    const viewRanking = get("[data-cup-view-ranking]");
     let rankingRun = null;
     let rankingKey = "";
     const form = get("form");
@@ -623,10 +631,13 @@
       return eligibility === compiled ? opponentBuildReason(entry, compiled) : options.opponentBuildReason(entry, eligibility);
     }
 
+    function movesetLabel(set) {
+      return [set.fast, ...set.charged].filter(Boolean).map(options.moveName).join(" / ");
+    }
+
     function editMetaMovesets(entry) {
       const moves = options.movesForOpponent(entry);
       const settings = metaMovesets.get(entry.id) || { includeDefault: true, custom: [] };
-      const label = set => [set.fast, ...set.charged].map(options.moveName).join(" / ");
       const key = set => JSON.stringify([set.fast, ...[...set.charged].sort()]);
       const choices = (ids, selected) => ids.map(id =>
         `<option value="${escape(id)}"${id === selected ? " selected" : ""}>${escape(options.moveName(id))}</option>`).join("");
@@ -634,16 +645,21 @@
       movesetEditor.innerHTML = `
         <div class="cup-preview-heading"><h4 tabindex="-1">${escape(displayName(entry))} movesets</h4>
           <button type="button" class="secondary" data-close-movesets>Done</button></div>
-        <label class="cup-option"><input type="checkbox" data-default-moveset${settings.includeDefault ? " checked" : ""}${!settings.custom.length ? " disabled" : ""}> Include default moveset</label>
-        <p>${escape(label(moves.defaultSet))}</p>
-        <ul class="cup-list">${settings.custom.map((set, index) => `<li><span>${escape(label(set))}</span>
+        ${settings.custom.length
+          ? `<label class="cup-option"><input type="checkbox" data-default-moveset${settings.includeDefault ? " checked" : ""}> Use default moveset</label>`
+          : "<p><strong>Default moveset in use</strong></p>"}
+        <p>${escape(movesetLabel(moves.defaultSet))}</p>
+        <ul class="cup-list">${settings.custom.map((set, index) => `<li><span>${escape(movesetLabel(set))}</span>
           <button class="secondary" type="button" data-remove-moveset="${index}" aria-label="Remove custom moveset ${index + 1}">Remove</button></li>`).join("")}</ul>
-        ${settings.custom.length < 2 ? `<form aria-label="Add custom moveset">
+        ${settings.custom.length < 2 ? `<details class="cup-add-moveset">
+          <summary>Add alternative moveset</summary>
+          <form aria-label="Add custom moveset">
           <div class="cup-fields"><label>Fast move<select name="fast" aria-label="Fast move">${choices(moves.fast, moves.defaultSet.fast)}</select></label>
           ${Array.from({ length: moves.chargedCount }, (_, index) =>
             `<label>Charged move ${index + 1}<select name="charged" aria-label="Charged move ${index + 1}">${choices(moves.charged, moves.defaultSet.charged[index])}</select></label>`).join("")}</div>
           <button type="submit" class="secondary">Add moveset</button>
-        </form>` : ""}<p data-moveset-status role="status"></p>`;
+          </form>
+        </details>` : ""}<p data-moveset-status role="status"></p>`;
       const finish = () => {
         movesetEditor.hidden = true;
         get(`[data-cup-edit-movesets="${entry.id}"]`)?.focus();
@@ -657,10 +673,11 @@
         movesetEditor.querySelector("h4").focus({ preventScroll: true });
       };
       get("[data-close-movesets]").onclick = finish;
-      get("[data-default-moveset]").onchange = event => {
-        settings.includeDefault = event.target.checked;
-        update();
-      };
+      const defaultToggle = get("[data-default-moveset]");
+      if (defaultToggle) defaultToggle.onchange = event => {
+          settings.includeDefault = event.target.checked;
+          update();
+        };
       movesetEditor.querySelectorAll("[data-remove-moveset]").forEach(button => {
         button.onclick = () => {
           settings.custom.splice(Number(button.dataset.removeMoveset), 1);
@@ -684,12 +701,12 @@
       };
     }
 
-    function pokemonRow(entry, subtitle, trailing = "", resultText = "", eligible = false) {
+    function pokemonRow(entry, subtitle, trailing = "", resultText = "", eligible = false, movesetLabels = []) {
       return `<li><img width="40" height="40" alt="" data-cup-sprite="${escape(entry.id)}">
         <div class="cup-pokemon-copy"><strong>${escape(displayName(entry))}</strong>
         ${subtitle === null ? `<span class="cup-pokemon-types">${entry.types.map(type =>
           `<span role="img" aria-label="${typeLabel(type)}" title="${typeLabel(type)}"><span aria-hidden="true">${renderTypeIcon(type)}</span></span>`).join("")}</span>`
-          : `<small>${escape(subtitle)}</small>`}${resultText
+          : `<small>${escape(subtitle)}</small>`}${movesetLabels.map(label => `<small class="cup-meta-moveset">${escape(label)}</small>`).join("")}${resultText
           ? `<span class="${eligible ? "cup-eligible-label" : "cup-exclusion-reason"}">${escape(resultText)}</span>` : ""}</div>${trailing}</li>`;
     }
 
@@ -777,10 +794,17 @@
           : "";
         const resultText = result.eligible ? reason || (statusFilter.value === "all" ? "Eligible" : "")
           : result.explanations.join(" ");
-        const edit = reviewing && selected && result.eligible && !reason && typeof options.movesForOpponent === "function"
-          ? `<button type="button" class="secondary" data-cup-edit-movesets="${escape(entry.id)}" aria-label="Movesets for ${escape(displayName(entry))}">Movesets${metaMovesets.has(entry.id) ? ` (${metaMovesets.get(entry.id).custom.length + Number(metaMovesets.get(entry.id).includeDefault)})` : ""}</button>`
+        const canEditMoves = reviewing && selected && result.eligible && !reason && typeof options.movesForOpponent === "function";
+        const edit = canEditMoves
+          ? `<button type="button" class="secondary" data-cup-edit-movesets="${escape(entry.id)}" aria-label="Edit movesets for ${escape(displayName(entry))}">Edit moves</button>`
           : "";
-        return pokemonRow(entry, null, edit ? `<div class="cup-meta-row-actions">${edit}${action}</div>` : action, resultText, result.eligible && !reason);
+        const labels = [];
+        if (canEditMoves) {
+          const settings = metaMovesets.get(entry.id);
+          if (settings?.includeDefault !== false) labels.push(`Default · ${movesetLabel(options.movesForOpponent(entry).defaultSet)}`);
+          settings?.custom.forEach((set, index) => labels.push(`Custom ${index + 1} · ${movesetLabel(set)}`));
+        }
+        return pokemonRow(entry, null, edit ? `<div class="cup-meta-row-actions">${edit}${action}</div>` : action, resultText, result.eligible && !reason, labels);
       }).join("");
       setSprites(preview);
       more.hidden = limit >= matches.length;
@@ -1040,6 +1064,7 @@
         options.onUseInTeamBuilder(eligibility, opponents, metaIds.size - opponents.length, metaMovesets);
       }
     });
+
     function syncRanking(reviewing, usable) {
       rankingPanel.hidden = !reviewing || typeof options.rankMeta !== "function";
       const key = JSON.stringify([draftSnapshot(), rankingShields.value]);
@@ -1047,57 +1072,89 @@
         rankingRun?.abort();
         rankingRun = null;
         rankingKey = key;
-        rankingResults.hidden = true;
-        rankingResults.replaceChildren();
+        rankingTable.replaceChildren();
         rankingStatus.textContent = "";
+        delete rankingStatus.dataset.error;
       }
       const unsupported = compiled.rules?.cpCap !== 1500;
       rankingButton.disabled = !compiled.valid || unsupported || !usable || Boolean(rankingRun);
       rankingCancel.hidden = !rankingRun;
+      rankingProgress.hidden = !rankingRun;
+      rankingResults.hidden = !reviewing || !rankingTable.hasChildNodes() || Boolean(rankingRun);
+      viewRanking.hidden = rankingResults.hidden;
+      rankingButton.textContent = rankingRun ? "Generating…" : "Generate ranking";
       if (unsupported) rankingStatus.textContent = "Ranking is available for 1500 CP cups.";
       else if (!usable) rankingStatus.textContent = "Add Pokémon to your meta to generate a ranking.";
     }
 
     rankingShields.addEventListener("change", () => renderPreview());
     rankingCancel.addEventListener("click", () => rankingRun?.abort());
+    function showRankingResults() {
+      get("#cupRankingResultsHeading").focus({ preventScroll: true });
+      rankingResults.scrollIntoView({ block: "start" });
+    }
+    viewRanking.addEventListener("click", showRankingResults);
     rankingButton.addEventListener("click", async () => {
-      const opponents = [...metaIds].filter(id => {
-        const entry = entries.get(id);
-        return compiled.evaluate(entry).eligible && !opponentBuildReason(entry, compiled);
-      });
-      const snapshot = { opponents, movesets: new Map(metaMovesets) };
       const run = new AbortController();
       rankingRun = run;
       rankingButton.disabled = true;
+      rankingButton.textContent = "Generating…";
       rankingCancel.hidden = false;
+      rankingProgress.removeAttribute("value");
+      rankingProgress.hidden = false;
       rankingResults.hidden = true;
+      rankingTable.replaceChildren();
+      viewRanking.hidden = true;
+      delete rankingStatus.dataset.error;
       rankingStatus.textContent = "Preparing matchups…";
       try {
+        const opponents = [...metaIds].filter(id => {
+          const entry = entries.get(id);
+          return compiled.evaluate(entry).eligible && !opponentBuildReason(entry, compiled);
+        });
+        const snapshot = { opponents, movesets: new Map(metaMovesets) };
         const shields = Number(rankingShields.value);
         const results = await options.rankMeta(snapshot, shields, {
           signal: run.signal,
           onProgress: (done, total) => {
-            if (rankingRun === run) rankingStatus.textContent = `Comparing matchups · ${done}/${total}`;
+            if (rankingRun !== run) return;
+            rankingProgress.max = total;
+            rankingProgress.value = done;
+            rankingStatus.textContent = `Comparing matchups · ${Math.floor(done / total * 100)}% (${done.toLocaleString()} of ${total.toLocaleString()})`;
           }
         });
         if (rankingRun !== run || run.signal.aborted) return;
-        rankingResults.innerHTML = `<table>
+        rankingTable.innerHTML = `<table>
           <caption>${shields}–${shields} shields · Even energy · Average battle rating</caption>
           <thead><tr><th scope="col">#</th><th scope="col">Pokémon and moves</th><th scope="col">Rating</th></tr></thead>
           <tbody>${results.map((row, i) => `<tr><td>${i + 1}</td><th scope="row">
-            <strong>${escape(row.name)}</strong><small>${escape(row.moves.join(" · "))}</small></th>
+            <div class="cup-ranking-pokemon">
+              <img width="40" height="40" alt="" data-cup-sprite="${escape(row.pokemonId)}">
+              <div><strong>${escape(row.name)}</strong><small>${escape(row.moves.join(" · "))}</small></div>
+            </div></th>
             <td><strong>${row.rating}</strong><small>${row.wins}W · ${row.losses}L · ${row.draws}D</small></td>
           </tr>`).join("")}</tbody>
         </table>`;
-        rankingResults.hidden = false;
+        setSprites(rankingTable);
+        rankingResults.hidden = view !== "meta";
+        viewRanking.hidden = rankingResults.hidden;
         rankingStatus.textContent = `Ranking ready · ${results.length} movesets`;
+        const bounds = rankingPanel.getBoundingClientRect();
+        const focus = document.activeElement;
+        if (!rankingResults.hidden && bounds.bottom > 0 && bounds.top < window.innerHeight &&
+            (focus === document.body || rankingPanel.contains(focus))) showRankingResults();
       } catch (error) {
-        if (rankingRun === run) rankingStatus.textContent = run.signal.aborted ? "Ranking canceled." : error.message;
+        if (rankingRun === run) {
+          if (!run.signal.aborted) rankingStatus.dataset.error = "";
+          rankingStatus.textContent = run.signal.aborted ? "Ranking canceled." : error?.message || "The ranking could not be generated.";
+        }
       } finally {
         if (rankingRun === run) {
           rankingRun = null;
           rankingButton.disabled = false;
+          rankingButton.textContent = "Generate ranking";
           rankingCancel.hidden = true;
+          rankingProgress.hidden = true;
         }
       }
     });
