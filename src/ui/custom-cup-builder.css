@@ -116,6 +116,30 @@ body[data-view="custom-cup"] #customCupView { display: grid; }
 #customCupView .cup-type-option input:focus-visible + .cup-type-chip { outline: 2px solid var(--accent); outline-offset: 1px; }
 #customCupView .cup-list { list-style: none; padding: 0; }
 #customCupView .cup-meta-results { display: grid; min-width: 0; gap: 8px; }
+#customCupView .cup-ranking {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--soft);
+}
+#customCupView .cup-ranking[hidden] { display: none; }
+#customCupView .cup-ranking h4 { margin: 0; }
+#customCupView .cup-ranking-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; }
+#customCupView .cup-ranking-actions label { grid-template-columns: 1fr; gap: 3px; }
+#customCupView .cup-ranking-actions button { min-height: 36px; }
+#customCupView .cup-ranking p:empty { display: none; }
+#customCupView .cup-ranking-help { font-size: 12px; }
+#customCupView [data-cup-ranking-results] { max-height: 24rem; overflow: auto; }
+#customCupView .cup-ranking table { width: 100%; border-collapse: collapse; }
+#customCupView .cup-ranking caption { text-align: left; color: var(--muted); font-size: 12px; }
+#customCupView .cup-ranking :is(th, td) { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+#customCupView .cup-ranking thead th { position: sticky; top: 0; background: var(--soft); }
+#customCupView .cup-ranking :is(th, td):last-child { text-align: right; white-space: nowrap; }
+#customCupView .cup-ranking td { font-variant-numeric: tabular-nums; }
+#customCupView .cup-ranking small { display: block; color: var(--muted); font-weight: 400; overflow-wrap: anywhere; }
 #customCupView .cup-meta-tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

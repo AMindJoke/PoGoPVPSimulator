@@ -128,6 +128,17 @@
             <button type="button" class="secondary" data-cup-browse aria-pressed="true" aria-controls="cupMetaResults">Pokémon</button>
             <button type="button" class="secondary" data-cup-show-meta aria-pressed="false" aria-controls="cupMetaResults">In meta (0)</button>
           </div>
+          <section class="cup-ranking" data-cup-ranking aria-labelledby="cupRankingHeading" hidden>
+            <h4 id="cupRankingHeading">Cup ranking</h4>
+            <div class="cup-ranking-actions">
+              <label>Shields<select data-cup-ranking-shields><option value="0">0–0</option><option value="1" selected>1–1</option><option value="2">2–2</option></select></label>
+              <button type="button" data-cup-generate-ranking>Generate ranking</button>
+              <button type="button" class="secondary" data-cup-cancel-ranking hidden>Cancel</button>
+            </div>
+            <p class="cup-ranking-help">Compare up to 50 selected movesets against each other.</p>
+            <p data-cup-ranking-status role="status"></p>
+            <div data-cup-ranking-results role="region" aria-label="Cup ranking results" tabindex="0" hidden></div>
+          </section>
           <div id="cupMetaResults" class="cup-meta-results">
             <div class="cup-fields cup-meta-filters">
               <label>Search Pokémon<input type="search" data-cup-query placeholder="Name or form"></label>
@@ -157,6 +168,14 @@
       </footer>`;
 
     const get = selector => workspace.querySelector(selector);
+    const rankingPanel = get("[data-cup-ranking]");
+    const rankingShields = get("[data-cup-ranking-shields]");
+    const rankingButton = get("[data-cup-generate-ranking]");
+    const rankingCancel = get("[data-cup-cancel-ranking]");
+    const rankingStatus = get("[data-cup-ranking-status]");
+    const rankingResults = get("[data-cup-ranking-results]");
+    let rankingRun = null;
+    let rankingKey = "";
     const form = get("form");
     const field = name => form.elements.namedItem(name);
     const picker = get("[data-cup-picker]");
@@ -710,6 +729,7 @@
       const selectedRows = rows.filter(row => metaIds.has(row.entry.id));
       const usable = selectedRows.filter(({ entry, result }) => result.eligible && !opponentBuildReason(entry, compiled)).length;
       const unavailable = selectedRows.length - usable;
+      syncRanking(reviewing, usable);
       const available = reviewing ? selectedRows : rows.filter(row => statusFilter.value === "all" ||
         row.result.eligible === (statusFilter.value === "eligible"));
       const matches = findMatches(available, queryInput.value, row => row.entry);
@@ -1020,6 +1040,68 @@
         options.onUseInTeamBuilder(eligibility, opponents, metaIds.size - opponents.length, metaMovesets);
       }
     });
+    function syncRanking(reviewing, usable) {
+      rankingPanel.hidden = !reviewing || typeof options.rankMeta !== "function";
+      const key = JSON.stringify([draftSnapshot(), rankingShields.value]);
+      if (key !== rankingKey) {
+        rankingRun?.abort();
+        rankingRun = null;
+        rankingKey = key;
+        rankingResults.hidden = true;
+        rankingResults.replaceChildren();
+        rankingStatus.textContent = "";
+      }
+      const unsupported = compiled.rules?.cpCap !== 1500;
+      rankingButton.disabled = !compiled.valid || unsupported || !usable || Boolean(rankingRun);
+      rankingCancel.hidden = !rankingRun;
+      if (unsupported) rankingStatus.textContent = "Ranking is available for 1500 CP cups.";
+      else if (!usable) rankingStatus.textContent = "Add Pokémon to your meta to generate a ranking.";
+    }
+
+    rankingShields.addEventListener("change", () => renderPreview());
+    rankingCancel.addEventListener("click", () => rankingRun?.abort());
+    rankingButton.addEventListener("click", async () => {
+      const opponents = [...metaIds].filter(id => {
+        const entry = entries.get(id);
+        return compiled.evaluate(entry).eligible && !opponentBuildReason(entry, compiled);
+      });
+      const snapshot = { opponents, movesets: new Map(metaMovesets) };
+      const run = new AbortController();
+      rankingRun = run;
+      rankingButton.disabled = true;
+      rankingCancel.hidden = false;
+      rankingResults.hidden = true;
+      rankingStatus.textContent = "Preparing matchups…";
+      try {
+        const shields = Number(rankingShields.value);
+        const results = await options.rankMeta(snapshot, shields, {
+          signal: run.signal,
+          onProgress: (done, total) => {
+            if (rankingRun === run) rankingStatus.textContent = `Comparing matchups · ${done}/${total}`;
+          }
+        });
+        if (rankingRun !== run || run.signal.aborted) return;
+        rankingResults.innerHTML = `<table>
+          <caption>${shields}–${shields} shields · Even energy · Average battle rating</caption>
+          <thead><tr><th scope="col">#</th><th scope="col">Pokémon and moves</th><th scope="col">Rating</th></tr></thead>
+          <tbody>${results.map((row, i) => `<tr><td>${i + 1}</td><th scope="row">
+            <strong>${escape(row.name)}</strong><small>${escape(row.moves.join(" · "))}</small></th>
+            <td><strong>${row.rating}</strong><small>${row.wins}W · ${row.losses}L · ${row.draws}D</small></td>
+          </tr>`).join("")}</tbody>
+        </table>`;
+        rankingResults.hidden = false;
+        rankingStatus.textContent = `Ranking ready · ${results.length} movesets`;
+      } catch (error) {
+        if (rankingRun === run) rankingStatus.textContent = run.signal.aborted ? "Ranking canceled." : error.message;
+      } finally {
+        if (rankingRun === run) {
+          rankingRun = null;
+          rankingButton.disabled = false;
+          rankingCancel.hidden = true;
+        }
+      }
+    });
+
     restoreLibrary();
     restoreDraft();
     refreshRules();

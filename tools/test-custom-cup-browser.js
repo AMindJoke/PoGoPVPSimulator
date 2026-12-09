@@ -592,12 +592,49 @@ async function checkCupMovesets(browser, origin) {
   }
 }
 
+async function checkCupRanking(browser, origin) {
+  const session = await browser.newContext({ viewport: { width: 390, height: 900 }, serviceWorkers: "block" });
+  try {
+    const page = await session.newPage();
+    await page.goto(`${origin}/PogoPvp.html?view=custom-cup`);
+    const cup = page.locator("#customCupView");
+    const search = cup.getByRole("searchbox", { name: "Search Pokémon", exact: true });
+    for (const name of ["Azumarill", "Dunsparce", "Talonflame"]) {
+      await search.fill(name);
+      await cup.getByRole("button", { name: `Add ${name} to meta`, exact: true }).click();
+    }
+    await cup.getByRole("button", { name: "In meta (3)", exact: true }).click();
+    const ranking = cup.getByRole("region", { name: "Cup ranking" });
+    const generate = ranking.getByRole("button", { name: "Generate ranking" });
+    await generate.click();
+    await ranking.getByText("Ranking ready · 3 movesets").waitFor();
+    const scores = await ranking.locator("tbody tr").evaluateAll(rows => rows.map(row => ({
+      name: row.querySelector("th strong").textContent,
+      rating: Number(row.querySelector("td:last-child strong").textContent),
+      record: row.querySelector("td:last-child small").textContent.match(/\d+/g).map(Number)
+    })));
+    assert.deepEqual(scores.map(row => row.name).sort(), ["Azumarill", "Dunsparce", "Talonflame"]);
+    assert.ok(scores.every((row, i) => row.record.reduce((a, b) => a + b) === 2 &&
+      (!i || scores[i - 1].rating >= row.rating)));
+    assert.equal(scores.reduce((sum, row) => sum + row.record[0] - row.record[1], 0), 0);
+    await ranking.getByRole("combobox", { name: "Shields" }).selectOption("2");
+    await ranking.getByRole("table").waitFor({ state: "hidden" });
+    await generate.click();
+    await ranking.getByText("2–2 shields · Even energy · Average battle rating").waitFor();
+    await cup.getByRole("button", { name: "Remove Talonflame from meta", exact: true }).click();
+    await ranking.getByRole("table").waitFor({ state: "hidden" });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    console.log("Cup ranking compares only the selected meta and invalidates on shields or roster edits.");
+  } finally { await session.close(); }
+}
+
 async function main() {
   await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
   let browser;
   try {
     browser = await chromium.launch({ channel: "msedge", headless: true });
     const origin = `http://127.0.0.1:${server.address().port}`;
+    await checkCupRanking(browser, origin);
     await checkCupMovesets(browser, origin);
     await checkCupSharing(browser, origin);
     for (const width of [360, 390, 901, 1440]) await checkWorkspace(browser, origin, width);

@@ -31,8 +31,8 @@
   <script src="data/seasons/season-catalog.js?v=20261202-daydream-live"></script>
   <script src="src/season/season-context.js?v=20261202-daydream-live"></script>
   <script src="src/cup-builder/cup-rules.js?v=20261202-cup4"></script>
-  <script src="src/ui/custom-cup-builder.js?v=20261202-cup19"></script>
-  <link rel="stylesheet" href="src/ui/custom-cup-builder.css?v=20261202-cup19">
+  <script src="src/ui/custom-cup-builder.js?v=20261209-ranking1"></script>
+  <link rel="stylesheet" href="src/ui/custom-cup-builder.css?v=20261209-ranking1">
   <script src="src/performance/perf-debug.js"></script>
   <script src="src/iv-optimization.js"></script>
   <script src="src/reliability/battle-reliability.js?v=20261104-planner-v52"></script>
@@ -18418,31 +18418,13 @@
             chargedCount: Math.min(selectedChargedMoveLimit(entry), new Set(entry.charged.filter(id => moveMap.has(id))).size)
           };
         },
+        rankMeta: generateCustomCupRanking,
         onUseInTeamBuilder: window.PvPeakTeamBuilder ? (eligibility, opponents, skipped, movesets) => {
           cancelTeamBuilderAnalysis(false);
           resetTeamBuilderReplacementEvaluation();
-          const variants = new Map();
-          const opponentIds = opponents.flatMap(id => {
-            const entry = findPokemon(id);
-            const settings = movesets.get(id);
-            if (!settings) return [id];
-            const defaultMoves = metaMovesForPokemon(entry);
-            const custom = settings.custom.filter(set => entry.fast.includes(set.fast) && moveMap.has(set.fast) &&
-              set.charged.length === Math.min(selectedChargedMoveLimit(entry), new Set(entry.charged.filter(move => moveMap.has(move))).size) &&
-              set.charged.every(move => entry.charged.includes(move) && moveMap.has(move)));
-            skipped += settings.custom.length - custom.length;
-            if (!custom.length) return settings.includeDefault ? [id] : [];
-            if (settings.includeDefault) variants.set(id, { pokemonId: id, label: `${entry.name} · ${defaultMoves.fast.name} (default)` });
-            const customIds = custom.map(set => {
-              const key = `${id}:${set.fast}:${set.charged.join(":")}`;
-              const label = `${entry.name} · ${[set.fast, ...set.charged].map(move => moveMap.get(move).name).join(" / ")}`;
-              variants.set(key, { pokemonId: id, set, label });
-              return key;
-            });
-            return settings.includeDefault ? [id, ...customIds] : customIds;
-          });
+          const resolved = resolveCustomCupVariants(opponents, skipped, movesets);
           teamBuilderCup = {
-            eligibility, opponents: opponentIds, skipped, variants, picks: new Set(), defaultBuildChecks: new Map(),
+            eligibility, ...resolved, picks: new Set(), defaultBuildChecks: new Map(),
             opponentConditions: { shields: { A: 1, B: 1 }, energy: { A: 0, B: 0 } }
           };
           navigateAppView("team-builder");
@@ -18480,6 +18462,102 @@
         if (button.dataset.moreTarget === view) button.setAttribute("aria-current", "page");
         else button.removeAttribute("aria-current");
       });
+    }
+
+    function resolveCustomCupVariants(opponents, skipped, movesets) {
+      const variants = new Map();
+      const opponentIds = opponents.flatMap(id => {
+        const entry = findPokemon(id);
+        const settings = movesets.get(id);
+        if (!settings) return [id];
+        const defaultMoves = metaMovesForPokemon(entry);
+        const custom = settings.custom.filter(set => entry.fast.includes(set.fast) && moveMap.has(set.fast) &&
+          set.charged.length === Math.min(selectedChargedMoveLimit(entry), new Set(entry.charged.filter(move => moveMap.has(move))).size) &&
+          set.charged.every(move => entry.charged.includes(move) && moveMap.has(move)));
+        skipped += settings.custom.length - custom.length;
+        if (!custom.length) return settings.includeDefault ? [id] : [];
+        if (settings.includeDefault) variants.set(id, { pokemonId: id, label: `${entry.name} · ${defaultMoves.fast.name} (default)` });
+        const customIds = custom.map(set => {
+          const key = `${id}:${set.fast}:${set.charged.join(":")}`;
+          const label = `${entry.name} · ${[set.fast, ...set.charged].map(move => moveMap.get(move).name).join(" / ")}`;
+          variants.set(key, { pokemonId: id, set, label });
+          return key;
+        });
+        return settings.includeDefault ? [id, ...customIds] : customIds;
+      });
+      return { opponents: opponentIds, skipped, variants };
+    }
+
+    async function generateCustomCupRanking(snapshot, shields, { signal, onProgress }) {
+      const { opponents, variants } = resolveCustomCupVariants(snapshot.opponents, 0, snapshot.movesets);
+      if (opponents.length < 2) throw new Error("Add at least two eligible Pokémon or movesets to generate a ranking.");
+      if (opponents.length > 50) throw new Error("Choose up to 50 eligible movesets. Each enabled variant counts separately.");
+      const entries = opponents.map(id => {
+        const variant = variants.get(id);
+        const pokemon = findPokemon(variant?.pokemonId || id);
+        const moves = variant?.set
+          ? { fast: moveMap.get(variant.set.fast), charged: variant.set.charged.map(move => moveMap.get(move)) }
+          : null;
+        const combatant = createMetaCombatant(pokemon, "A", moves);
+        return {
+          name: pokemon.name,
+          moves: [combatant.fast, ...combatant.charged].filter(Boolean).map(move => move.name),
+          combatant, total: 0, wins: 0, losses: 0, draws: 0
+        };
+      });
+      signal.throwIfAborted();
+      const source = matrixComputeWorkerSourceCache || (matrixComputeWorkerSourceCache = buildMatrixComputeWorkerSource());
+      const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+      let worker;
+      try { worker = new Worker(url); }
+      finally { URL.revokeObjectURL(url); }
+      const total = entries.length * (entries.length - 1) / 2;
+      let completed = 0;
+      function simulate(a, b) {
+        return new Promise((resolve, reject) => {
+          const timer = setTimeout(() => finish(reject, new Error("A matchup timed out. Try again with a smaller pool.")), 15000);
+          const abort = () => finish(reject, signal.reason);
+          function finish(settle, value) {
+            clearTimeout(timer);
+            signal.removeEventListener("abort", abort);
+            settle(value);
+          }
+          worker.onmessage = ({ data }) => {
+            const score = data.result?.score;
+            if (data.type === "matrixCellResult" && Number.isFinite(score)) finish(resolve, score);
+            else finish(reject, new Error("A matchup could not be calculated. Try generating the ranking again."));
+          };
+          worker.onerror = () => finish(reject, new Error("The battle engine could not start."));
+          signal.addEventListener("abort", abort, { once: true });
+          try {
+            signal.throwIfAborted();
+            worker.postMessage({
+              source: "custom-cup-meta", includeSwing: false, aShields: shields, bShields: shields,
+              config: { left: a.combatant, right: { ...b.combatant, trainer: "B" }, startEnergyA: 0, startEnergyB: 0 }
+            });
+          } catch (error) { finish(reject, error); }
+        });
+      }
+      try {
+        onProgress(0, total);
+        for (const [index, a] of entries.entries()) {
+          for (let j = index + 1; j < entries.length; j++) {
+            const b = entries[j];
+            // Average both sides so the draft's list order cannot favor a Pokemon.
+            const score = ((await simulate(a, b)) + 1000 - (await simulate(b, a))) / 2;
+            a.total += score;
+            b.total += 1000 - score;
+            if (score > 500) { a.wins++; b.losses++; }
+            else if (score < 500) { a.losses++; b.wins++; }
+            else { a.draws++; b.draws++; }
+            if (++completed % 10 === 0 || completed === total) onProgress(completed, total);
+          }
+        }
+        return entries.map(({ name, moves, total, wins, losses, draws }) => ({
+          name, moves, rating: Math.round(total / (entries.length - 1)), wins, losses, draws
+        })).sort((a, b) => b.rating - a.rating || b.wins - a.wins || a.name.localeCompare(b.name) ||
+          a.moves.join("/").localeCompare(b.moves.join("/")));
+      } finally { worker.terminate(); }
     }
 
     function readAppViewFromLocation(locationLike = window.location) {
@@ -39346,7 +39424,7 @@
 
     if (typeof navigator !== "undefined" && typeof window !== "undefined" && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js?v=20261202-v236").catch(error => {
+        navigator.serviceWorker.register("./sw.js?v=20261209-v245").catch(error => {
           console.warn("Offline support could not be enabled.", error);
         });
       }, { once: true });

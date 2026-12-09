@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "pogo-pvp-simulator";
-const CACHE_VERSION = "2026-12-02-v236-cup-meta-movesets";
+const CACHE_VERSION = "2026-12-09-v245-cup-ranking";
 const CACHE_NAME = `${CACHE_PREFIX}-${CACHE_VERSION}`;
 
 const CORE_ASSETS = [
@@ -34,8 +34,8 @@ const CORE_ASSETS = [
   "./data/seasons/season-catalog.js?v=20261202-daydream-live",
   "./src/season/season-context.js?v=20261202-daydream-live",
   "./src/cup-builder/cup-rules.js?v=20261202-cup4",
-  "./src/ui/custom-cup-builder.js?v=20261202-cup19",
-  "./src/ui/custom-cup-builder.css?v=20261202-cup19",
+  "./src/ui/custom-cup-builder.js?v=20261209-ranking1",
+  "./src/ui/custom-cup-builder.css?v=20261209-ranking1",
   "./data/compendium/mechanics.json",
   "./data/compendium/rulings.json",
   "./data/compendium/glossary.json",
